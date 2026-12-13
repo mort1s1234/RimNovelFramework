@@ -25,11 +25,11 @@
     <options>
       <li>
         <textKey>[Jump: Quest_Short2_L2 | Alignment +10 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Quest_Short2_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
@@ -51,17 +51,17 @@
     <options>
       <li>
         <textKey>[Alignment +15 | Incident: ResourcePodCrash | Finish | Icon: Widgets/Canister]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>15</alignmentChange>
-        <incidentDefName>ResourcePodCrash</incidentDefName>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Widgets/Canister</iconPath>
+        <incidentDefName>ResourcePodCrash</incidentDefName>
       </li>
       <li>
         <textKey>[Req: -100~-20 | Alignment -15 | Incident: RaidEnemy | Finish | Icon: Commands/Attack]</textKey>
-        <alignmentRange>-100~-20</alignmentRange>
         <alignmentChange>-15</alignmentChange>
-        <incidentDefName>RaidEnemy</incidentDefName>
+        <alignmentRange>-100~-20</alignmentRange>
         <iconPath>UI/Commands/Attack</iconPath>
+        <incidentDefName>RaidEnemy</incidentDefName>
       </li>
       <li>
         <textKey>[Back to L1 | Icon: Buttons/Dev/ExitPlayMode]</textKey>
@@ -82,20 +82,20 @@
     <options>
       <li>
         <textKey>[Jump: Quest_Short3_L2 | Alignment +10 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Quest_Short3_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Req: 30~100 | Jump: Quest_Short3_L2 | Alignment +20 | Icon: Buttons/Dev/Inspect]</textKey>
-        <alignmentRange>30~100</alignmentRange>
-        <alignmentChange>20</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Quest_Short3_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>20</alignmentChange>
+        <alignmentRange>30~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Inspect</iconPath>
       </li>
       <li>
@@ -117,20 +117,20 @@
     <options>
       <li>
         <textKey>[Same Effect A: Alignment +10 | Jump: Quest_Short3_L3 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Quest_Short3_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Same Effect B: Alignment +10 | Jump: Quest_Short3_L3 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Quest_Short3_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
@@ -152,8 +152,8 @@
     <options>
       <li>
         <textKey>[Single Option: Alignment +15 | Finish | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>15</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
     </options>
@@ -170,20 +170,20 @@
     <options>
       <li>
         <textKey>[Req: -100~100 | Alignment +15 | Jump: Long4_L2A | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>15</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L2A</nextDialogueDefName>
         </action>
+        <alignmentChange>15</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Req: 25~100 | Alignment +10 | Jump: Long4_L2B | Icon: Buttons/Dev/Inspect]</textKey>
-        <alignmentRange>25~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L2B</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>25~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Inspect</iconPath>
       </li>
       <li>
@@ -205,22 +205,22 @@
     <options>
       <li>
         <textKey>[Req: 0~100 | Alignment +15 | Jump: Long4_L3 | Icon: Commands/Install]</textKey>
-        <alignmentRange>0~100</alignmentRange>
-        <alignmentChange>15</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>15</alignmentChange>
+        <alignmentRange>0~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Req: -100~-1 | Alignment -10 | Incident: RaidEnemy | Jump: Long4_L3 | Icon: Commands/Attack]</textKey>
-        <alignmentRange>-100~-1</alignmentRange>
-        <alignmentChange>-10</alignmentChange>
-        <incidentDefName>RaidEnemy</incidentDefName>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>-10</alignmentChange>
+        <alignmentRange>-100~-1</alignmentRange>
         <iconPath>UI/Commands/Attack</iconPath>
+        <incidentDefName>RaidEnemy</incidentDefName>
       </li>
       <li>
         <textKey>[Back to L1 | Icon: Buttons/Dev/ExitPlayMode]</textKey>
@@ -241,22 +241,22 @@
     <options>
       <li>
         <textKey>[Req: -100~100 | Alignment -20 | Jump: Long4_L3 | Icon: Commands/Detonate]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>-20</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>-20</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Detonate</iconPath>
       </li>
       <li>
         <textKey>[Req: -100~100 | Alignment +15 | Incident: ResourcePodCrash | Jump: Long4_L3 | Icon: Widgets/Canister]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>15</alignmentChange>
-        <incidentDefName>ResourcePodCrash</incidentDefName>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>15</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Widgets/Canister</iconPath>
+        <incidentDefName>ResourcePodCrash</incidentDefName>
       </li>
       <li>
         <textKey>[Back to L1 | Icon: Buttons/Dev/ExitPlayMode]</textKey>
@@ -277,23 +277,23 @@
     <options>
       <li>
         <textKey>[Req: -100~100 | Alignment -20 | Incident: RaidEnemy | Jump: Long4_L4 | Icon: Commands/Attack]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>-20</alignmentChange>
-        <incidentDefName>RaidEnemy</incidentDefName>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L4</nextDialogueDefName>
         </action>
+        <alignmentChange>-20</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Attack</iconPath>
+        <incidentDefName>RaidEnemy</incidentDefName>
       </li>
       <li>
         <textKey>[Req: 10~100 | Alignment +10 | Incident: ResourcePodCrash | Jump: Long4_L4 | Icon: Widgets/Canister]</textKey>
-        <alignmentRange>10~100</alignmentRange>
-        <alignmentChange>10</alignmentChange>
-        <incidentDefName>ResourcePodCrash</incidentDefName>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Long4_L4</nextDialogueDefName>
         </action>
+        <alignmentChange>10</alignmentChange>
+        <alignmentRange>10~100</alignmentRange>
         <iconPath>UI/Widgets/Canister</iconPath>
+        <incidentDefName>ResourcePodCrash</incidentDefName>
       </li>
       <li>
         <textKey>[Back to L2 | Icon: Buttons/Dev/ExitPlayMode]</textKey>
@@ -314,8 +314,8 @@
     <options>
       <li>
         <textKey>[Req: 35~100 | Alignment +10 | Ending + Close | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>35~100</alignmentRange>
         <alignmentChange>10</alignmentChange>
+        <alignmentRange>35~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
       <li>

@@ -18,7 +18,6 @@
   <!-- Example story definition -->
   <RimNovelFramework.NovelStoryDef ParentName="BaseStory">
     <defName>RimNovel_Example</defName>
-    <label>Example</label>
     <fixedName>Example</fixedName>
     <pawnKindDefs>
       <li>RimNovel_Example</li>

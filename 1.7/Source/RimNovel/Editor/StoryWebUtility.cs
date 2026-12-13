@@ -229,8 +229,8 @@ namespace RimNovelFramework
             if (storyNodes == null || storyNodes.Count == 0) return edges;
 
             var spawners = EnumerateOptions(storyNodes)
-                .Where(x => !x.opt.questScriptDefName.NullOrEmpty())
-                .Select(x => (x.src, x.optIndex, questDef: x.opt.questScriptDefName.Trim()))
+                .Where(x => x.opt.questScriptDefName != null && !x.opt.questScriptDefName.defName.NullOrEmpty())
+                .Select(x => (x.src, x.optIndex, questDef: x.opt.questScriptDefName.defName.Trim()))
                 .ToList();
             if (spawners.Count == 0) return edges;
 
@@ -285,7 +285,7 @@ namespace RimNovelFramework
                     Widgets.DrawLine(
                         new Vector2(src.webPosition.x * zoom + cw, src.webPosition.y * zoom + ch * 0.45f + spread),
                         new Vector2(dst.webPosition.x * zoom, dst.webPosition.y * zoom + ch * 0.45f + spread),
-                        !opt.incidentDefName.NullOrEmpty() ? IncidentLinkColor : DefaultLinkColor,
+                        opt.incidentDefName != null ? IncidentLinkColor : DefaultLinkColor,
                         linkW);
                 }
             }

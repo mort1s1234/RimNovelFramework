@@ -12,19 +12,14 @@ namespace RimNovelFramework
     {
         public static List<NovelStoryDef> StoryDefs = new List<NovelStoryDef>();
         public static List<NovelEditorNode> Nodes = new List<NovelEditorNode>();
-        public static List<NovelGreetingPoolDef> GreetingPools = new List<NovelGreetingPoolDef>();
-        public static List<NovelEventReactionRule> ReactionRules = new List<NovelEventReactionRule>();
-
-        public static Dictionary<string, NovelStoryDef> CompiledStoryDefs = new Dictionary<string, NovelStoryDef>();
-        public static Dictionary<string, NovelDialogueDef> CompiledDialogueDefs = new Dictionary<string, NovelDialogueDef>();
-
-        private static List<string> persistedStoryDefNames = new List<string>();
-        private static List<string> persistedGreetingPoolDefNames = new List<string>();
+        public static List<NovelGreetingDef> GreetingDefs = new List<NovelGreetingDef>();
+        public static List<NovelReactionDef> ReactionDefs = new List<NovelReactionDef>();
 
         // --- Persistence & Seeding ---
 
         public static void LoadFromDisk()
         {
+            if (Scribe.mode != LoadSaveMode.Inactive) return;
             string path = GetStorageFilePath();
             if (File.Exists(path))
             {
@@ -43,16 +38,15 @@ namespace RimNovelFramework
             Normalize();
             SeedDefaultsIfEmpty();
             EnsureStoryDefsForAllNodes();
-            CompileAllToRuntimeDefs(logWarnings: false);
         }
 
         public static void SaveToDisk()
         {
+            if (Scribe.mode != LoadSaveMode.Inactive) return;
             try
             {
                 Normalize();
                 EnsureStoryDefsForAllNodes();
-                CompileAllToRuntimeDefs(logWarnings: false);
 
                 string path = GetStorageFilePath();
                 Scribe.saver.InitSaving(path, "RimNovelGlobalLibrary");
@@ -73,25 +67,23 @@ namespace RimNovelFramework
             {
                 StoryDefs.Add(new NovelStoryDef
                 {
-                    defName = defaultStory,
-                    label = defaultStory,
-                    alignmentLabel = "RimNovel.Alignment_Label",
-                    lowAlignmentLabel = "RimNovel.Alignment_Low",
-                    midAlignmentLabel = "RimNovel.Alignment_Mid",
-                    highAlignmentLabel = "RimNovel.Alignment_High",
-                    lowAlignmentMax = -30f,
-                    highAlignmentMin = 30f,
-                    casualCooldownDays = 1
+                    defName             = defaultStory,
+                    alignmentLabel      = "RimNovel.Alignment_Label",
+                    lowAlignmentLabel   = "RimNovel.Alignment_Low",
+                    midAlignmentLabel   = "RimNovel.Alignment_Mid",
+                    highAlignmentLabel  = "RimNovel.Alignment_High",
+                    lowAlignmentMax     = -30f,
+                    highAlignmentMin    = 30f,
+                    casualCooldownDays  = 1
                 });
             }
-            if (GreetingPools.Count == 0)
+            if (GreetingDefs.Count == 0)
             {
-                GreetingPools.Add(new NovelGreetingPoolDef
+                GreetingDefs.Add(new NovelGreetingDef
                 {
-                    defName = $"{defaultStory}_DefaultGreetings",
-                    label = "Default Greetings",
-                    storyDefName = defaultStory,
-                    greetings = new List<NovelGreetingEntry>
+                    defName         = $"{defaultStory}_DefaultGreetings",
+                    storyDefName    = defaultStory,
+                    greetings       = new List<NovelGreetingEntry>
                     {
                         new NovelGreetingEntry
                         {
@@ -101,18 +93,20 @@ namespace RimNovelFramework
                     }
                 });
             }
-            if (ReactionRules.Count == 0)
+            if (ReactionDefs.Count == 0)
             {
-                ReactionRules.Add(new NovelEventReactionRule
+                ReactionDefs.Add(new NovelReactionDef
                 {
-                    ruleId = "Reaction_Incident_Default",
-                    storyDefName = defaultStory,
-                    enabled = true,
-                    triggerType = NovelReactionTriggerType.OnIncidentFired,
-                    conditionType = NovelReactionConditionType.None,
-                    cooldownDays = 1,
-                    speakerName = "System",
-                    lineText = "External event detected in sector. Logging telemetry."
+                    defName         = $"{defaultStory}_Reaction",
+                    storyDefName    = defaultStory,
+                    reactions       = new List<NovelReactionEntry>
+                    {
+                        new NovelReactionEntry
+                        {
+                            triggerType = NovelReactionTriggerType.ColonistInjured,
+                            cooldownTicks = 2500
+                        }
+                    }
                 });
             }
         }
@@ -126,16 +120,10 @@ namespace RimNovelFramework
 
         private static void LookCollections()
         {
-            if (Scribe.mode == LoadSaveMode.Saving)
-            {
-                persistedStoryDefNames = CollectDistinctDefNames(StoryDefs, s => s?.defName);
-                persistedGreetingPoolDefNames = CollectDistinctDefNames(GreetingPools, g => g?.defName);
-            }
-
-            Scribe_Collections.Look(ref persistedStoryDefNames, "storyDefNames", LookMode.Value);
-            Scribe_Collections.Look(ref persistedGreetingPoolDefNames, "greetingPoolDefNames", LookMode.Value);
+            Scribe_Collections.Look(ref StoryDefs, "storyDefs", LookMode.Deep);
             Scribe_Collections.Look(ref Nodes, "nodes", LookMode.Deep);
-            Scribe_Collections.Look(ref ReactionRules, "reactionRules", LookMode.Deep);
+            Scribe_Collections.Look(ref GreetingDefs, "greetingDefs", LookMode.Deep);
+            Scribe_Collections.Look(ref ReactionDefs, "reactionDefs", LookMode.Deep);
 
             if (Scribe.mode == LoadSaveMode.LoadingVars || Scribe.mode == LoadSaveMode.PostLoadInit)
                 ResolveLoadedReferences();
@@ -143,24 +131,10 @@ namespace RimNovelFramework
 
         private static void ResolveLoadedReferences()
         {
-            StoryDefs = new List<NovelStoryDef>();
-            foreach (string name in persistedStoryDefNames ?? Enumerable.Empty<string>())
-            {
-                if (name.NullOrEmpty()) continue;
-                NovelStoryDef story = DefDatabase<NovelStoryDef>.GetNamedSilentFail(name)
-                    ?? new NovelStoryDef { defName = name, label = name };
-                StoryDefs.Add(story);
-            }
+            CleanList(ref StoryDefs, s => s.EnsureDefaults());
 
-            GreetingPools = new List<NovelGreetingPoolDef>();
-            foreach (string poolName in persistedGreetingPoolDefNames ?? Enumerable.Empty<string>())
-            {
-                if (poolName.NullOrEmpty()) continue;
-                NovelGreetingPoolDef pool = DefDatabase<NovelGreetingPoolDef>.GetNamedSilentFail(poolName);
-                if (pool != null) GreetingPools.Add(pool);
-            }
-
-            foreach (NovelEditorNode node in Nodes ?? Enumerable.Empty<NovelEditorNode>())
+            Nodes ??= new List<NovelEditorNode>();
+            foreach (NovelEditorNode node in Nodes)
             {
                 if (node == null) continue;
                 node.dialogue ??= new NovelDialogueDef();
@@ -180,6 +154,9 @@ namespace RimNovelFramework
 
                 node.SyncDialogueReference(node.dialogue);
             }
+
+            CleanList(ref GreetingDefs, g => g.greetings ??= new List<NovelGreetingEntry>());
+            CleanList(ref ReactionDefs, r => r.reactions ??= new List<NovelReactionEntry>());
         }
 
         // --- StoryDef & Node Management ---
@@ -187,7 +164,8 @@ namespace RimNovelFramework
         public static List<string> GetAllStoryDefNames() =>
             StoryDefs.Select(s => s?.defName)
                 .Concat(Nodes.Select(n => n?.dialogue?.storyDefName))
-                .Concat(GreetingPools.Select(g => g?.storyDefName))
+                .Concat(GreetingDefs.Select(g => g?.storyDefName))
+                .Concat(ReactionDefs.Select(r => r?.storyDefName))
                 .Concat(DefDatabase<NovelStoryDef>.AllDefsListForReading.Select(s => s?.defName))
                 .Where(d => !d.NullOrEmpty())
                 .Distinct()
@@ -215,7 +193,7 @@ namespace RimNovelFramework
                 StoryDefs.Add(story);
             }
 
-            EnsureStoryLists(story);
+            story.EnsureDefaults();
             return story;
         }
 
@@ -246,45 +224,34 @@ namespace RimNovelFramework
 
             foreach (NovelEditorNode n in Nodes.Where(x => x?.dialogue?.storyDefName == oldDefName))
                 n.dialogue.storyDefName = newDefName;
-            foreach (NovelGreetingPoolDef g in GreetingPools.Where(x => x != null && x.storyDefName == oldDefName))
+            foreach (NovelGreetingDef g in GreetingDefs.Where(x => x != null && x.storyDefName == oldDefName))
                 g.storyDefName = newDefName;
-            foreach (NovelEventReactionRule r in ReactionRules)
-            {
-                if (r.storyDefName == oldDefName) r.storyDefName = newDefName;
-                if (r.requiredStoryDefName == oldDefName) r.requiredStoryDefName = newDefName;
-            }
-
-            CompileAllToRuntimeDefs(logWarnings: false);
+            foreach (NovelReactionDef r in ReactionDefs.Where(x => x != null && x.storyDefName == oldDefName))
+                r.storyDefName = newDefName;
         }
 
         public static void DeleteStoryDefCompletely(string storyDefToDelete)
         {
             if (storyDefToDelete.NullOrEmpty()) return;
 
-            Nodes.RemoveAll(n => n?.dialogue != null && n.dialogue.storyDefName == storyDefToDelete);
             StoryDefs.RemoveAll(s => s != null && s.defName == storyDefToDelete);
-            GreetingPools.RemoveAll(g => g != null && g.storyDefName == storyDefToDelete);
-            ReactionRules.RemoveAll(r => r != null && r.storyDefName == storyDefToDelete);
-
-            foreach (NovelEventReactionRule r in ReactionRules)
-                if (r != null && r.requiredStoryDefName == storyDefToDelete)
-                    r.requiredStoryDefName = string.Empty;
+            Nodes.RemoveAll(n => n?.dialogue != null && n.dialogue.storyDefName == storyDefToDelete);
+            GreetingDefs.RemoveAll(g => g != null && g.storyDefName == storyDefToDelete);
+            ReactionDefs.RemoveAll(r => r != null && r.storyDefName == storyDefToDelete);
 
             SeedDefaultsIfEmpty();
             EnsureStoryDefsForAllNodes();
-            CompileAllToRuntimeDefs(logWarnings: false);
         }
 
-        // --- Export & Runtime Compilation ---
+        // --- XML Export ---
 
-        public static string ExportStoryPackageToXml(string storyDefName, bool includeGreetingPools = true)
+        public static string ExportStoryPackageToXml(string storyDefName, bool includeGreetingDefs = true, bool includeReactionDefs = true)
         {
             string target = storyDefName?.Trim();
             if (string.IsNullOrEmpty(target)) return string.Empty;
 
             Normalize();
             EnsureStoryDefsForAllNodes();
-            CompileAllToRuntimeDefs(logWarnings: false);
 
             NovelStoryDef story = StoryDefs.FirstOrDefault(s => s != null && s.defName == target)
                 ?? DefDatabase<NovelStoryDef>.GetNamedSilentFail(target);
@@ -293,76 +260,50 @@ namespace RimNovelFramework
             string storyFilePath = Path.Combine(NovelXmlExporter.GetExportDirectoryPath(), $"{NovelXmlExporter.SanitizeFileName(target)}.xml");
             File.WriteAllText(storyFilePath, NovelXmlExporter.BuildXmlForNodes(storyNodes, story: story), new UTF8Encoding(true));
 
-            if (includeGreetingPools)
+            if (includeGreetingDefs)
             {
-                IEnumerable<NovelGreetingPoolDef> matchedPools = GreetingPools
+                IEnumerable<NovelGreetingDef> matchedGreetings = GreetingDefs
                     .Where(p => p != null && string.Equals(p.storyDefName?.Trim(), target, StringComparison.Ordinal));
-                NovelGreetingPoolExporter.ExportAllPoolsToFiles(matchedPools);
+                NovelGreetingDefExporter.ExportAllToFiles(matchedGreetings);
+            }
+
+            if (includeReactionDefs)
+            {
+                IEnumerable<NovelReactionDef> matchedReactions = ReactionDefs
+                    .Where(r => r != null && string.Equals(r.storyDefName?.Trim(), target, StringComparison.Ordinal));
+                NovelReactionDefExporter.ExportAllToFiles(matchedReactions);
             }
 
             return storyFilePath;
         }
 
-        public static void CompileAllToRuntimeDefs(bool logWarnings = true)
+        private static void CleanList<T>(ref List<T> list, Action<T> onValid = null) where T : class
         {
-            Normalize();
-            CompiledStoryDefs.Clear();
-            foreach (NovelStoryDef story in StoryDefs)
+            list ??= new List<T>();
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                if (story == null) continue;
-                string name = story.defName?.Trim();
-                if (name.NullOrEmpty())
-                {
-                    if (logWarnings)
-                        Log.Warning("[RimNovelFramework] Skipped compiling a StoryDef with empty defName.");
-                    continue;
-                }
-                NormalizeStory(story, strictCleanup: true);
-                CompiledStoryDefs[name] = story;
-            }
-
-            CompiledDialogueDefs.Clear();
-            foreach (NovelEditorNode node in Nodes)
-            {
-                NovelDialogueDef d = node?.dialogue;
-                if (d == null || d.defName.NullOrEmpty() || d.storyDefName.NullOrEmpty())
-                {
-                    if (logWarnings)
-                        Log.Warning("[RimNovelFramework] Skipped compiling an editor node with empty defName or storyDefName.");
-                    continue;
-                }
-                NormalizeDialogue(d, trimFields: false);
-                node.SyncDialogueReference(d);
-                CompiledDialogueDefs[d.defName] = d;
+                if (list[i] == null) list.RemoveAt(i);
+                else onValid?.Invoke(list[i]);
             }
         }
 
         private static void Normalize()
         {
-            StoryDefs ??= new List<NovelStoryDef>();
+            CleanList(ref StoryDefs, NormalizeStory);
+
             Nodes ??= new List<NovelEditorNode>();
-            GreetingPools ??= new List<NovelGreetingPoolDef>();
-            ReactionRules ??= new List<NovelEventReactionRule>();
-            CompiledStoryDefs ??= new Dictionary<string, NovelStoryDef>();
-            CompiledDialogueDefs ??= new Dictionary<string, NovelDialogueDef>();
-            persistedStoryDefNames ??= new List<string>();
-            persistedGreetingPoolDefNames ??= new List<string>();
-
-            foreach (NovelStoryDef s in StoryDefs)
-                if (s != null) NormalizeStory(s, strictCleanup: false);
-
             foreach (NovelEditorNode n in Nodes)
             {
                 if (n == null) continue;
                 n.dialogue ??= new NovelDialogueDef();
-                NormalizeDialogue(n.dialogue, trimFields: true);
+                NormalizeDialogue(n.dialogue);
             }
 
-            foreach (NovelGreetingPoolDef g in GreetingPools)
-                g?.greetings ??= new List<NovelGreetingEntry>();
+            CleanList(ref GreetingDefs, g => g.greetings ??= new List<NovelGreetingEntry>());
+            CleanList(ref ReactionDefs, r => r.reactions ??= new List<NovelReactionEntry>());
         }
 
-        private static void NormalizeStory(NovelStoryDef story, bool strictCleanup)
+        private static void NormalizeStory(NovelStoryDef story)
         {
             string trimmedName = story.defName?.Trim();
             if (!trimmedName.NullOrEmpty()) story.defName = trimmedName;
@@ -370,35 +311,13 @@ namespace RimNovelFramework
             story.defaultPortraitPath = story.defaultPortraitPath?.Trim();
             story.lowAlignmentPortraitPath = story.lowAlignmentPortraitPath?.Trim();
             story.highAlignmentPortraitPath = story.highAlignmentPortraitPath?.Trim();
-            EnsureStoryLists(story);
-
-            if (!strictCleanup) return;
-            story.specificPawnThingID = story.specificPawnThingID
-                .Where(id => !id.NullOrEmpty())
-                .Select(id => id.Trim())
-                .Where(id => !string.IsNullOrEmpty(id))
-                .Distinct()
-                .ToList();
-            story.raceThingDefs = story.raceThingDefs.Where(r => r != null).Distinct().ToList();
-            story.pawnKindDefs = story.pawnKindDefs.Where(k => k != null).Distinct().ToList();
             story.casualCooldownDays = Math.Max(0, story.casualCooldownDays);
-            story.initialFlags = story.initialFlags
-                .Where(f => !f.NullOrEmpty())
-                .Select(f => f.Trim())
-                .Distinct()
-                .ToList();
+            story.EnsureDefaults();
         }
 
-        private static void NormalizeDialogue(NovelDialogueDef dialogue, bool trimFields)
+        private static void NormalizeDialogue(NovelDialogueDef dialogue)
         {
-            if (string.IsNullOrWhiteSpace(dialogue.label) && !dialogue.defName.NullOrEmpty())
-                dialogue.label = dialogue.defName;
-            dialogue.nodeKind ??= new SubNode();
-            dialogue.lines ??= new List<NovelDialogueLine>();
-            dialogue.options ??= new List<NovelDialogueOption>();
-
-            if (!trimFields) return;
-
+            dialogue.EnsureDefaults();
             foreach (NovelDialogueLine line in dialogue.lines)
             {
                 if (line == null) continue;
@@ -408,20 +327,5 @@ namespace RimNovelFramework
                 line.highAlignmentPortraitPath = line.highAlignmentPortraitPath?.Trim();
             }
         }
-
-        private static void EnsureStoryLists(NovelStoryDef story)
-        {
-            story.specificPawnThingID ??= new List<string>();
-            story.raceThingDefs ??= new List<ThingDef>();
-            story.pawnKindDefs ??= new List<PawnKindDef>();
-            story.initialFlags ??= new List<string>();
-        }
-
-        private static List<string> CollectDistinctDefNames<T>(IEnumerable<T> source, Func<T, string> selector) =>
-            (source ?? Enumerable.Empty<T>())
-                .Select(selector)
-                .Where(d => !d.NullOrEmpty())
-                .Distinct()
-                .ToList();
     }
 }

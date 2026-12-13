@@ -17,26 +17,26 @@
       <li>
         <!-- Available when alignment is -100 ~ -30 -->
         <textKey>APMP_Ending_FinalChoice_Opt_Hive</textKey>
-        <alignmentRange>-100~-30</alignmentRange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>APMP_Ending_Route_Hive</nextDialogueDefName>
         </action>
+        <alignmentRange>-100~-30</alignmentRange>
       </li>
       <li>
         <!-- Available when alignment is -30 ~ 30 -->
         <textKey>APMP_Ending_FinalChoice_Opt_Symbiosis</textKey>
-        <alignmentRange>-30~30</alignmentRange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>APMP_Ending_Route_Symbiosis</nextDialogueDefName>
         </action>
+        <alignmentRange>-30~30</alignmentRange>
       </li>
       <li>
         <!-- Available when alignment is 30 ~ 100 -->
         <textKey>APMP_Ending_FinalChoice_Opt_Humanity</textKey>
-        <alignmentRange>30~100</alignmentRange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>APMP_Ending_Route_Humanity</nextDialogueDefName>
         </action>
+        <alignmentRange>30~100</alignmentRange>
       </li>
       <li>
         <textKey>RimNovel.UI_BackToRoot</textKey>

@@ -21,17 +21,17 @@
     <options>
       <li>
         <textKey>[Jump: Casual_Colony_L2 | Alignment +5 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>5</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Casual_Colony_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>5</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Req: -100~0 | Alignment -5 | Close | Icon: Commands/Attack]</textKey>
-        <alignmentRange>-100~0</alignmentRange>
         <alignmentChange>-5</alignmentChange>
+        <alignmentRange>-100~0</alignmentRange>
         <iconPath>UI/Commands/Attack</iconPath>
       </li>
       <li>
@@ -53,8 +53,8 @@
     <options>
       <li>
         <textKey>[Single Option: Alignment +5 | Close | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>5</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
     </options>
@@ -75,20 +75,20 @@
     <options>
       <li>
         <textKey>[Same Effect A: Alignment +5 | Jump: Casual_Lore_L2 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>5</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Casual_Lore_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>5</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
         <textKey>[Same Effect B: Alignment +5 | Jump: Casual_Lore_L2 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <alignmentChange>5</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Casual_Lore_L2</nextDialogueDefName>
         </action>
+        <alignmentChange>5</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
@@ -110,11 +110,11 @@
     <options>
       <li>
         <textKey>[Req: 20~100 | Jump: Casual_Lore_L3 | Alignment +5 | Icon: Buttons/Dev/Inspect]</textKey>
-        <alignmentRange>20~100</alignmentRange>
-        <alignmentChange>5</alignmentChange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Casual_Lore_L3</nextDialogueDefName>
         </action>
+        <alignmentChange>5</alignmentChange>
+        <alignmentRange>20~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Inspect</iconPath>
       </li>
       <li>
@@ -141,8 +141,8 @@
     <options>
       <li>
         <textKey>[Alignment +10 | Close | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
       <li>
@@ -168,10 +168,10 @@
     <options>
       <li>
         <textKey>[Jump: Casual_Philosophy_L2 | Icon: Commands/Install]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <action Class="RimNovelFramework.GoToNodeAction">
           <nextDialogueDefName>RimNovel_Example_Casual_Philosophy_L2</nextDialogueDefName>
         </action>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Commands/Install</iconPath>
       </li>
       <li>
@@ -193,14 +193,14 @@
     <options>
       <li>
         <textKey>[Same Effect 1: Alignment +8 | Close | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>8</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
       <li>
         <textKey>[Same Effect 2: Alignment +8 | Close | Icon: Buttons/Dev/Tick]</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>8</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <iconPath>UI/Buttons/Dev/Tick</iconPath>
       </li>
       <li>

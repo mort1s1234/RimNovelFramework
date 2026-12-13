@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+  <RimNovelFramework.NovelReactionDef>
+    <defName>DefaultStory_Reaction</defName>
+    <storyDefName>RimNovel_Example</storyDefName>
+    <fixedName>The Ancestor</fixedName>
+    <reactions>
+      <li>
+        <textKey>How Quickly The Tide Turns</textKey>
+        <alignmentRange>-100~100</alignmentRange>
+        <portraitPath>HeroArt/ModIcon</portraitPath>
+        <voiceClipPath>Voice/how-quickly</voiceClipPath>
+        <cooldownTicks>2500</cooldownTicks>
+        <triggerType>ColonistDied</triggerType>
+      </li>
+    </reactions>
+  </RimNovelFramework.NovelReactionDef>
+</Defs>

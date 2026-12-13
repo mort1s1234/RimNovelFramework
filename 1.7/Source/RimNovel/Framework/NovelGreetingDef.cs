@@ -7,7 +7,7 @@ using Verse;
 
 namespace RimNovelFramework
 {
-    public class NovelGreetingPoolDef : Def, IExposable
+    public class NovelGreetingDef : Def, IExposable
     {
         public string storyDefName = string.Empty;
         public List<NovelGreetingEntry> greetings = new List<NovelGreetingEntry>();
@@ -15,9 +15,11 @@ namespace RimNovelFramework
         public void ExposeData()
         {
             Scribe_Values.Look(ref defName, "defName");
-            Scribe_Values.Look(ref label, "label");
             Scribe_Values.Look(ref storyDefName, "storyDefName", string.Empty);
             Scribe_Collections.Look(ref greetings, "greetings", LookMode.Deep);
+
+            if (Scribe.mode == LoadSaveMode.LoadingVars || Scribe.mode == LoadSaveMode.PostLoadInit)
+                greetings ??= new List<NovelGreetingEntry>();
         }
 
         public override IEnumerable<string> ConfigErrors()
@@ -26,9 +28,9 @@ namespace RimNovelFramework
                 yield return err;
 
             if (storyDefName.NullOrEmpty())
-                yield return $"[RimNovelFramework] NovelGreetingPoolDef '{defName}' has empty <storyDefName>.";
+                yield return $"[RimNovelFramework] NovelGreetingDef '{defName}' has empty <storyDefName>.";
             else if (DefDatabase<NovelStoryDef>.GetNamedSilentFail(storyDefName) == null)
-                yield return $"[RimNovelFramework] NovelGreetingPoolDef '{defName}' references missing NovelStoryDef '{storyDefName}'.";
+                yield return $"[RimNovelFramework] NovelGreetingDef '{defName}' references missing NovelStoryDef '{storyDefName}'.";
 
             if (greetings == null) yield break;
 
@@ -36,7 +38,7 @@ namespace RimNovelFramework
             {
                 NovelGreetingEntry entry = greetings[i];
                 if (entry != null && entry.alignmentRange.min > entry.alignmentRange.max)
-                    yield return $"[RimNovelFramework] NovelGreetingPoolDef '{defName}' greeting[{i}] has invalid alignmentRange ({entry.alignmentRange}).";
+                    yield return $"[RimNovelFramework] NovelGreetingDef '{defName}' greeting[{i}] has invalid alignmentRange ({entry.alignmentRange}).";
             }
         }
     }
@@ -84,15 +86,15 @@ namespace RimNovelFramework
             var candidates = new List<string>();
             if (storyDefName.NullOrEmpty()) return candidates;
 
-            IEnumerable<NovelGreetingPoolDef> allPools =
-                (GlobalNovelAuthoringStore.GreetingPools ?? Enumerable.Empty<NovelGreetingPoolDef>())
-                .Concat(DefDatabase<NovelGreetingPoolDef>.AllDefsListForReading ?? Enumerable.Empty<NovelGreetingPoolDef>());
+            IEnumerable<NovelGreetingDef> allDefs =
+                (GlobalNovelAuthoringStore.GreetingDefs ?? Enumerable.Empty<NovelGreetingDef>())
+                .Concat(DefDatabase<NovelGreetingDef>.AllDefsListForReading ?? Enumerable.Empty<NovelGreetingDef>());
 
-            foreach (NovelGreetingPoolDef pool in allPools)
+            foreach (NovelGreetingDef def in allDefs)
             {
-                if (pool?.greetings == null || pool.storyDefName != storyDefName) continue;
+                if (def?.greetings == null || def.storyDefName != storyDefName) continue;
 
-                foreach (NovelGreetingEntry entry in pool.greetings)
+                foreach (NovelGreetingEntry entry in def.greetings)
                 {
                     if (entry != null && !entry.textKey.NullOrEmpty() && entry.alignmentRange.Includes(alignment))
                         candidates.Add(entry.textKey.CanTranslate() ? entry.textKey.Translate().ToString() : entry.textKey);
@@ -103,54 +105,52 @@ namespace RimNovelFramework
         }
     }
 
-    public static class NovelGreetingPoolExporter
+    public static class NovelGreetingDefExporter
     {
-        public static string GetGreetingPoolsExportDirectory()
+        public static string GetGreetingDefsExportDirectory()
         {
-            string dir = Path.Combine(NovelXmlExporter.GetExportDirectoryPath(), "GreetingPools");
+            string dir = Path.Combine(NovelXmlExporter.GetExportDirectoryPath(), "GreetingDefs");
             Directory.CreateDirectory(dir);
             return dir;
         }
 
-        public static string ExportPoolToFile(NovelGreetingPoolDef pool)
+        public static string ExportToFile(NovelGreetingDef def)
         {
-            if (pool == null) throw new ArgumentNullException(nameof(pool));
+            ArgumentNullException.ThrowIfNull(def);
 
-            string safeDefName = NovelXmlExporter.SanitizeFileName(pool.defName, "CustomGreetingPool");
-            string filePath = Path.Combine(GetGreetingPoolsExportDirectory(), $"{safeDefName}.xml");
-            File.WriteAllText(filePath, BuildXmlForPool(pool), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            string safeDefName = NovelXmlExporter.SanitizeFileName(def.defName, "CustomGreetingDef");
+            string filePath = Path.Combine(GetGreetingDefsExportDirectory(), $"{safeDefName}.xml");
+            File.WriteAllText(filePath, BuildXmlForGreeting(def), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             return filePath;
         }
 
-        public static int ExportAllPoolsToFiles(IEnumerable<NovelGreetingPoolDef> pools)
+        public static int ExportAllToFiles(IEnumerable<NovelGreetingDef> defs)
         {
-            if (pools == null) return 0;
+            if (defs == null) return 0;
 
             int count = 0;
-            foreach (NovelGreetingPoolDef pool in pools)
+            foreach (NovelGreetingDef def in defs)
             {
-                if (pool == null) continue;
-                ExportPoolToFile(pool);
+                if (def == null) continue;
+                ExportToFile(def);
                 count++;
             }
             return count;
         }
 
-        public static string BuildXmlForPool(NovelGreetingPoolDef pool)
+        public static string BuildXmlForGreeting(NovelGreetingDef def)
         {
-            string effectiveDefName = string.IsNullOrWhiteSpace(pool.defName) ? "CustomGreetingPool" : pool.defName.Trim();
-            string effectiveLabel = string.IsNullOrWhiteSpace(pool.label) ? effectiveDefName : pool.label.Trim();
-            string effectiveStoryDefName = string.IsNullOrWhiteSpace(pool.storyDefName) ? string.Empty : pool.storyDefName.Trim();
+            string effectiveDefName = string.IsNullOrWhiteSpace(def.defName) ? "CustomGreetingDef" : def.defName.Trim();
+            string effectiveStoryDefName = string.IsNullOrWhiteSpace(def.storyDefName) ? string.Empty : def.storyDefName.Trim();
 
             var sb = new StringBuilder();
             sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\" ?>");
             sb.AppendLine("<Defs>");
-            sb.AppendLine("  <RimNovelFramework.NovelGreetingPoolDef>");
+            sb.AppendLine("  <RimNovelFramework.NovelGreetingDef>");
             sb.AppendLine($"    <defName>{NovelXmlExporter.EscapeXml(effectiveDefName)}</defName>");
-            sb.AppendLine($"    <label>{NovelXmlExporter.EscapeXml(effectiveLabel)}</label>");
             sb.AppendLine($"    <storyDefName>{NovelXmlExporter.EscapeXml(effectiveStoryDefName)}</storyDefName>");
-            AppendGreetingsXml(sb, pool.greetings);
-            sb.AppendLine("  </RimNovelFramework.NovelGreetingPoolDef>");
+            AppendGreetingsXml(sb, def.greetings);
+            sb.AppendLine("  </RimNovelFramework.NovelGreetingDef>");
             sb.AppendLine("</Defs>");
             return sb.ToString();
         }

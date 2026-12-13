@@ -21,12 +21,8 @@ namespace RimNovelFramework
 
             Rect canvasOut = new Rect(rect.x, rect.y + 74f, rect.width, rect.height - 76f);
             StoryWebUtility.DrawStoryWebBox(
-                canvasOut,
-                GetActiveStoryNodes(),
-                ref storyWebView,
-                ref selectedNodeIndex,
-                UpdateNodeDragState,
-                DrawAndHandleEditorNodeCard);
+                canvasOut, GetActiveStoryNodes(), ref storyWebView, ref selectedNodeIndex,
+                UpdateNodeDragState, DrawAndHandleEditorNodeCard);
         }
 
         private void CommitStoryAction(string storyName, string msgKey)
@@ -34,6 +30,24 @@ namespace RimNovelFramework
             SwitchActiveStoryDefName(storyName);
             GlobalNovelAuthoringStore.SaveToDisk();
             Messages.Message(msgKey.Translate(storyName), MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void RequestDeleteStoryDefName(string storyDefToDelete)
+        {
+            if (storyDefToDelete.NullOrEmpty()) return;
+            Find.WindowStack.Add(new Window_StoryDefDeleteDialog(
+                storyDefToDelete,
+                GlobalNovelAuthoringStore.Nodes.Count(n => n?.dialogue?.storyDefName == storyDefToDelete),
+                GlobalNovelAuthoringStore.StoryDefs.Count(s => s?.defName == storyDefToDelete),
+                GlobalNovelAuthoringStore.ReactionDefs.Count(r => r?.storyDefName == storyDefToDelete),
+                () =>
+                {
+                    GlobalNovelAuthoringStore.DeleteStoryDefCompletely(storyDefToDelete);
+                    activeStoryDefName = GlobalNovelAuthoringStore.GetAllStoryDefNames().FirstOrDefault() ?? string.Empty;
+                    if (!activeStoryDefName.NullOrEmpty()) SwitchActiveStoryDefName(activeStoryDefName);
+                    GlobalNovelAuthoringStore.SaveToDisk();
+                    Messages.Message("RimNovel.Editor.Dialog.StoryDeletedMessage".Translate(storyDefToDelete, activeStoryDefName), MessageTypeDefOf.TaskCompletion, false);
+                }));
         }
 
         private void DrawStoryBar(Rect storyBar)
@@ -46,8 +60,7 @@ namespace RimNovelFramework
                 new Vector2(storyLbl.xMax + 4f, storyBar.y),
                 activeStoryDefName.NullOrEmpty() ? "RimNovel.Editor.Common.SelectStory" : activeStoryDefName,
                 GlobalNovelAuthoringStore.GetAllStoryDefNames().Select(d => new FloatMenuOption(d, () => SwitchActiveStoryDefName(d))),
-                height: UniformControlHeight,
-                tipLocKey: "RimNovel.Editor.Web.Story");
+                height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.Story");
 
             if (AutoSizedWidgets.LocButton(new Vector2(selectBtn.xMax + 8f, storyBar.y), "RimNovel.Editor.Web.CreateStory", out Rect createBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.CreateStory"))
             {
@@ -65,11 +78,9 @@ namespace RimNovelFramework
                     "RimNovel.Editor.Dialog.RenameStory".Translate(activeStoryDefName), activeStoryDefName,
                     targetName =>
                     {
-                        if (targetName != activeStoryDefName)
-                        {
-                            GlobalNovelAuthoringStore.RenameStoryDefName(activeStoryDefName, targetName);
-                            CommitStoryAction(targetName, "RimNovel.Editor.Web.StoryRenamedMessage");
-                        }
+                        if (targetName == activeStoryDefName) return;
+                        GlobalNovelAuthoringStore.RenameStoryDefName(activeStoryDefName, targetName);
+                        CommitStoryAction(targetName, "RimNovel.Editor.Web.StoryRenamedMessage");
                     },
                     "RimNovel.Editor.Dialog.RenameStory"));
             }
@@ -83,15 +94,13 @@ namespace RimNovelFramework
             float curX = toolbar.x;
             List<NovelEditorNode> storyNodes = GetActiveStoryNodes();
 
-            Rect addBtn = default;
-            if (!activeStoryDefName.NullOrEmpty() && AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AddNode", out addBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.AddNode"))
+            if (!activeStoryDefName.NullOrEmpty())
             {
-                CreateStoryNode(activeStoryDefName, $"{activeStoryDefName}_Node_{storyNodes.Count + 1}", storyNodes.Count == 0 ? NovelNodeKind.RootHub : NovelNodeKind.SubNode, storyNodes);
-                selectedNodeIndex = GetActiveStoryNodes().Count - 1;
-                curX = addBtn.xMax + 8f;
-            }
-            else if (!activeStoryDefName.NullOrEmpty())
-            {
+                if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AddNode", out Rect addBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.AddNode"))
+                {
+                    CreateStoryNode(activeStoryDefName, $"{activeStoryDefName}_Node_{storyNodes.Count + 1}", storyNodes.Count == 0 ? NovelNodeKind.RootHub : NovelNodeKind.SubNode, storyNodes);
+                    selectedNodeIndex = GetActiveStoryNodes().Count - 1;
+                }
                 curX = addBtn.xMax + 8f;
             }
 
@@ -147,7 +156,7 @@ namespace RimNovelFramework
 
         private static void DrawNodeCardLabel(float x, float y, float w, float h, string textOrKey, GameFont? font, params NamedArgument[] args)
         {
-            if (args != null && args.Length > 0)
+            if (args is { Length: > 0 })
                 AutoSizedWidgets.LocLabel(new Vector2(x, y), textOrKey, height: h, maxWidth: w, font: font, args: args);
             else
                 AutoSizedWidgets.LabelWithWidth(new Vector2(x, y), textOrKey, w, height: h, font: font);
@@ -175,8 +184,8 @@ namespace RimNovelFramework
 
             bool isSelected = storyNodeIndex == selectedNodeIndex;
             int borderThick = Mathf.Max(2, Mathf.RoundToInt(2f * z));
-            bool hasIncident = node.dialogue.options.Any(o => o != null && !o.incidentDefName.NullOrEmpty());
-            bool hasQuest = node.dialogue.options.Any(o => o != null && !o.questScriptDefName.NullOrEmpty());
+            bool hasIncident = node.dialogue.options.Any(o => o?.incidentDefName != null);
+            bool hasQuest = node.dialogue.options.Any(o => o?.questScriptDefName != null);
 
             Widgets.DrawBoxSolid(cardRect, isSelected ? StoryWebUtility.SelectedCardBgColor : StoryWebUtility.CardBgColor);
             if (hasIncident && hasQuest)

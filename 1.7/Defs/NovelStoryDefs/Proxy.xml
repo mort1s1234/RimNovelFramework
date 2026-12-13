@@ -3,7 +3,6 @@
 
   <RimNovelFramework.NovelStoryDef ParentName="BaseStory">
     <defName>APMP_Proxy</defName>
-    <label>proxy</label>
     <fixedName>Proxy</fixedName>
     <raceThingDefs>
       <li>APMP_Mech_Proxy</li>

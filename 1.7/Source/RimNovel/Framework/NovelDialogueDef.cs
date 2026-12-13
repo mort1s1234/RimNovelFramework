@@ -12,12 +12,31 @@ namespace RimNovelFramework
 
     // --- Dialogue Definition, Line & Option ---
 
-    public class NovelDialogueDef : Def
+    public class NovelDialogueDef : Def, IExposable
     {
         public string storyDefName;
         public NovelNode nodeKind = new SubNode();
         public List<NovelDialogueLine> lines = new List<NovelDialogueLine>();
         public List<NovelDialogueOption> options = new List<NovelDialogueOption>();
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref defName, "defName");
+            Scribe_Values.Look(ref storyDefName, "storyDefName");
+            Scribe_Deep.Look(ref nodeKind, "nodeKind");
+            Scribe_Collections.Look(ref lines, "lines", LookMode.Deep);
+            Scribe_Collections.Look(ref options, "options", LookMode.Deep);
+
+            if (Scribe.mode == LoadSaveMode.LoadingVars || Scribe.mode == LoadSaveMode.PostLoadInit)
+                EnsureDefaults();
+        }
+
+        public void EnsureDefaults()
+        {
+            nodeKind    ??= new SubNode();
+            lines       ??= new List<NovelDialogueLine>();
+            options     ??= new List<NovelDialogueOption>();
+        }
 
         public List<NovelDialogueLine> GetMatchingLines(float alignment, AlignmentTier tier)
         {
@@ -103,10 +122,12 @@ namespace RimNovelFramework
                 if (options[i] == null) continue;
                 if (options[i].alignmentRange.min > options[i].alignmentRange.max)
                     yield return $"[RimNovelFramework] '{defName}' option[{i}] has invalid alignmentRange ({options[i].alignmentRange}).";
-                if (!options[i].incidentDefName.NullOrEmpty() && DefDatabase<IncidentDef>.GetNamedSilentFail(options[i].incidentDefName) == null)
-                    yield return $"[RimNovelFramework] '{defName}' option[{i}] references missing incidentDefName '{options[i].incidentDefName}'.";
-                if (!options[i].questScriptDefName.NullOrEmpty() && DefDatabase<QuestScriptDef>.GetNamedSilentFail(options[i].questScriptDefName) == null)
-                    yield return $"[RimNovelFramework] '{defName}' option[{i}] references missing questScriptDefName '{options[i].questScriptDefName}'.";
+                if (options[i].incidentDefName != null &&
+                    (options[i].incidentDefName.defName.NullOrEmpty() || DefDatabase<IncidentDef>.GetNamedSilentFail(options[i].incidentDefName.defName) == null))
+                    yield return $"[RimNovelFramework] '{defName}' option[{i}] references missing incidentDefName '{options[i].incidentDefName.defName}'.";
+                if (options[i].questScriptDefName != null &&
+                    (options[i].questScriptDefName.defName.NullOrEmpty() || DefDatabase<QuestScriptDef>.GetNamedSilentFail(options[i].questScriptDefName.defName) == null))
+                    yield return $"[RimNovelFramework] '{defName}' option[{i}] references missing questScriptDefName '{options[i].questScriptDefName.defName}'.";
 
                 if (options[i].action is GoToNodeAction goToAction)
                 {
@@ -129,10 +150,10 @@ namespace RimNovelFramework
         public string fixedName;
         public bool overrideFixedName;
         public bool hidePortrait;
-        public bool overridePortraitPath;
         public string portraitPath;
         public string lowAlignmentPortraitPath;
         public string highAlignmentPortraitPath;
+        public bool overridePortraitPath;
         public float portraitShakeIntensity;
         public float portraitShakeDuration = 0.35f;
         public string voiceClipPath;
@@ -141,6 +162,22 @@ namespace RimNovelFramework
         [Unsaved] private Texture2D cachedDefaultPortrait;
         [Unsaved] private Texture2D cachedLowAlignmentPortrait;
         [Unsaved] private Texture2D cachedHighAlignmentPortrait;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref textKey, "textKey", string.Empty);
+            Scribe_Values.Look(ref fixedName, "fixedName");
+            Scribe_Values.Look(ref overrideFixedName, "overrideFixedName", false);
+            Scribe_Values.Look(ref hidePortrait, "hidePortrait", false);
+            Scribe_Values.Look(ref portraitPath, "portraitPath");
+            Scribe_Values.Look(ref lowAlignmentPortraitPath, "lowAlignmentPortraitPath");
+            Scribe_Values.Look(ref highAlignmentPortraitPath, "highAlignmentPortraitPath");
+            Scribe_Values.Look(ref overridePortraitPath, "overridePortraitPath", false);
+            Scribe_Values.Look(ref portraitShakeIntensity, "portraitShakeIntensity");
+            Scribe_Values.Look(ref portraitShakeDuration, "portraitShakeDuration", 0.35f);
+            Scribe_Values.Look(ref voiceClipPath, "voiceClipPath");
+            Scribe_Deep.Look(ref condition, "condition");
+        }
 
         public Texture2D GetPortrait(AlignmentTier tier)
         {
@@ -160,27 +197,12 @@ namespace RimNovelFramework
 
             return cachedDefaultPortrait;
         }
-
-        public void ExposeData()
-        {
-            Scribe_Values.Look(ref textKey, "textKey", string.Empty);
-            Scribe_Values.Look(ref fixedName, "fixedName");
-            Scribe_Values.Look(ref overrideFixedName, "overrideFixedName", false);
-            Scribe_Values.Look(ref hidePortrait, "hidePortrait", false);
-            Scribe_Values.Look(ref portraitPath, "portraitPath");
-            Scribe_Values.Look(ref lowAlignmentPortraitPath, "lowAlignmentPortraitPath");
-            Scribe_Values.Look(ref highAlignmentPortraitPath, "highAlignmentPortraitPath");
-            Scribe_Values.Look(ref overridePortraitPath, "overridePortraitPath", false);
-            Scribe_Values.Look(ref portraitShakeIntensity, "portraitShakeIntensity");
-            Scribe_Values.Look(ref portraitShakeDuration, "portraitShakeDuration", 0.35f);
-            Scribe_Values.Look(ref voiceClipPath, "voiceClipPath");
-            Scribe_Deep.Look(ref condition, "condition");
-        }
     }
 
     public class NovelDialogueOption : IExposable
     {
         public string textKey;
+        public NovelOptionAction action;
         public float alignmentChange;
         public FloatRange alignmentRange = new FloatRange(-100f, 100f);
         public string requiredDialogueFlag;
@@ -188,13 +210,28 @@ namespace RimNovelFramework
         public string setDialogueFlag;
         public string clearDialogueFlag;
         public string iconPath;
-        public string incidentDefName;
-        public string questScriptDefName;
-        public NovelOptionAction action;
+        public IncidentDef incidentDefName;
+        public QuestScriptDef questScriptDefName;
         public bool consumeCasualCooldown;
 
         [Unsaved] private bool iconResolved;
         [Unsaved] private Texture2D cachedIcon;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref textKey, "textKey");
+            Scribe_Deep.Look(ref action, "action");
+            Scribe_Values.Look(ref alignmentChange, "alignmentChange");
+            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
+            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
+            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
+            Scribe_Values.Look(ref setDialogueFlag, "setDialogueFlag");
+            Scribe_Values.Look(ref clearDialogueFlag, "clearDialogueFlag");
+            Scribe_Values.Look(ref iconPath, "iconPath");
+            Scribe_Defs.Look(ref incidentDefName, "incidentDefName");
+            Scribe_Defs.Look(ref questScriptDefName, "questScriptDefName");
+            Scribe_Values.Look(ref consumeCasualCooldown, "consumeCasualCooldown");
+        }
 
         public Texture2D GetIcon()
         {
@@ -209,22 +246,6 @@ namespace RimNovelFramework
                 }
             }
             return cachedIcon;
-        }
-
-        public void ExposeData()
-        {
-            Scribe_Values.Look(ref textKey, "textKey");
-            Scribe_Values.Look(ref alignmentChange, "alignmentChange");
-            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
-            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
-            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
-            Scribe_Values.Look(ref setDialogueFlag, "setDialogueFlag");
-            Scribe_Values.Look(ref clearDialogueFlag, "clearDialogueFlag");
-            Scribe_Values.Look(ref iconPath, "iconPath");
-            Scribe_Values.Look(ref incidentDefName, "incidentDefName");
-            Scribe_Values.Look(ref questScriptDefName, "questScriptDefName");
-            Scribe_Deep.Look(ref action, "action");
-            Scribe_Values.Look(ref consumeCasualCooldown, "consumeCasualCooldown");
         }
     }
 
@@ -270,9 +291,16 @@ namespace RimNovelFramework
 
         public override NovelNodeKind Kind => NovelNodeKind.CasualEntryNode;
 
-        public bool MatchesCandidate(string storyDefName, float alignment, string topicFilter, Func<string, bool> hasFlag)
+        public override void ExposeData()
         {
-            if (string.IsNullOrEmpty(storyDefName)) return false;
+            Scribe_Values.Look(ref topicCategory, "topicCategory", string.Empty);
+            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
+            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
+            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
+        }
+
+        public bool Matches(float alignment, string topicFilter, Func<string, bool> hasFlag)
+        {
             if (!alignmentRange.Includes(alignment)) return false;
             if (topicFilter != null)
             {
@@ -280,14 +308,6 @@ namespace RimNovelFramework
                     return false;
             }
             return MatchesFlags(hasFlag, requiredDialogueFlag, forbiddenDialogueFlag);
-        }
-
-        public override void ExposeData()
-        {
-            Scribe_Values.Look(ref topicCategory, "topicCategory", string.Empty);
-            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
-            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
-            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
         }
     }
 
@@ -310,6 +330,24 @@ namespace RimNovelFramework
 
         public override NovelNodeKind Kind => NovelNodeKind.QuestEntryNode;
 
+        public override void ExposeData()
+        {
+            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
+            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
+            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
+            Scribe_Values.Look(ref prerequisiteSucceedQuestsLogic, "prerequisiteSucceedQuestsLogic", QuestEntryNodePrerequisiteLogic.And);
+            Scribe_Collections.Look(ref prerequisiteSucceedQuests, "prerequisiteSucceedQuests", LookMode.Def);
+            Scribe_Values.Look(ref prerequisiteFailQuestsLogic, "prerequisiteFailQuestsLogic", QuestEntryNodePrerequisiteLogic.And);
+            Scribe_Collections.Look(ref prerequisiteFailQuests, "prerequisiteFailQuests", LookMode.Def);
+            Scribe_Values.Look(ref conditionMinDaysSinceStart, "conditionMinDaysSinceStart");
+            Scribe_Values.Look(ref conditionMinDaysSincePreQuestsEnd, "conditionMinDaysSincePreQuestsEnd");
+            Scribe_Collections.Look(ref blockIfActiveQuests, "blockIfActiveQuests", LookMode.Def);
+            Scribe_Values.Look(ref grantAgainIfActiveQuestsOnFailure, "grantAgainIfActiveQuestsOnFailure", true);
+            Scribe_Values.Look(ref daysUntilGrantAgainOnFailure, "daysUntilGrantAgainOnFailure", new FloatRange(1, 2));
+            Scribe_Values.Look(ref grantAgainIfActiveQuestsOnSuccess, "grantAgainIfActiveQuestsOnSuccess");
+            Scribe_Values.Look(ref daysUntilGrantAgainOnSuccess, "daysUntilGrantAgainOnSuccess", new FloatRange(1, 2));
+        }
+
         public bool HasPrerequisiteQuests(bool? requireSuccess = null)
         {
             if (requireSuccess == true) return prerequisiteSucceedQuests?.Exists(q => q != null) == true;
@@ -327,7 +365,7 @@ namespace RimNovelFramework
             forbiddenDialogueFlag = forbiddenDialogueFlag
         };
 
-        public bool CanUnlock(
+        public bool Matches(
             int daysPassed,
             int nowTick,
             float alignment,
@@ -399,24 +437,6 @@ namespace RimNovelFramework
             groupEndTick = logic == QuestEntryNodePrerequisiteLogic.Or ? ticks.Min() : ticks.Max();
             return true;
         }
-
-        public override void ExposeData()
-        {
-            Scribe_Values.Look(ref alignmentRange, "alignmentRange", new FloatRange(-100f, 100f));
-            Scribe_Values.Look(ref requiredDialogueFlag, "requiredDialogueFlag");
-            Scribe_Values.Look(ref forbiddenDialogueFlag, "forbiddenDialogueFlag");
-            Scribe_Values.Look(ref prerequisiteSucceedQuestsLogic, "prerequisiteSucceedQuestsLogic", QuestEntryNodePrerequisiteLogic.And);
-            Scribe_Collections.Look(ref prerequisiteSucceedQuests, "prerequisiteSucceedQuests", LookMode.Def);
-            Scribe_Values.Look(ref prerequisiteFailQuestsLogic, "prerequisiteFailQuestsLogic", QuestEntryNodePrerequisiteLogic.And);
-            Scribe_Collections.Look(ref prerequisiteFailQuests, "prerequisiteFailQuests", LookMode.Def);
-            Scribe_Values.Look(ref conditionMinDaysSinceStart, "conditionMinDaysSinceStart");
-            Scribe_Values.Look(ref conditionMinDaysSincePreQuestsEnd, "conditionMinDaysSincePreQuestsEnd");
-            Scribe_Collections.Look(ref blockIfActiveQuests, "blockIfActiveQuests", LookMode.Def);
-            Scribe_Values.Look(ref grantAgainIfActiveQuestsOnFailure, "grantAgainIfActiveQuestsOnFailure", true);
-            Scribe_Values.Look(ref daysUntilGrantAgainOnFailure, "daysUntilGrantAgainOnFailure", new FloatRange(1, 2));
-            Scribe_Values.Look(ref grantAgainIfActiveQuestsOnSuccess, "grantAgainIfActiveQuestsOnSuccess");
-            Scribe_Values.Look(ref daysUntilGrantAgainOnSuccess, "daysUntilGrantAgainOnSuccess", new FloatRange(1, 2));
-        }
     }
 
     // --- Line Conditions & Option Actions ---
@@ -424,6 +444,8 @@ namespace RimNovelFramework
     public abstract class NovelLineCondition : IExposable
     {
         public abstract bool Matches(float alignment, AlignmentTier tier);
+
+        public virtual void ExposeData() { }
 
         public NovelLineCondition ConvertTo(Type targetType, float alignment, AlignmentTier tier)
         {
@@ -440,8 +462,6 @@ namespace RimNovelFramework
             }
             return targetType == typeof(LineAlignmentTier) ? new LineAlignmentTier { tier = tier } : null;
         }
-
-        public virtual void ExposeData() { }
     }
 
     public sealed class LineAlignmentRange : NovelLineCondition

@@ -33,7 +33,7 @@ namespace RimNovelFramework
             listing.Begin(inRect);
             listing.Label("RimNovel Framework - Visual Novel & Story Editor");
             listing.GapLine();
-            listing.Label("Author and manage story graphs, dialogue nodes, character profiles, target bindings, greeting pools, and event reaction rules globally across saves—loading a world first is recommended for full functionality.");
+            listing.Label("Author and manage story graphs, dialogue nodes, character profiles, target bindings, greetings, and HUD reaction rules globally across saves—loading a world first is recommended for full functionality.");
             listing.Gap(12f);
             Rect btnRect = listing.GetRect(38f);
             btnRect.width = Mathf.Min(280f, inRect.width);

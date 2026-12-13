@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Defs>
 
-  <!-- APMProxy storyTag greeting pool -->
-  <RimNovelFramework.NovelGreetingPoolDef>
-    <defName>APMP_GreetingPool_Main</defName>
-    <label>APMProxy Greeting Pool</label>
+  <!-- APMProxy storyTag greeting -->
+  <RimNovelFramework.NovelGreetingDef>
+    <defName>APMP_GreetingDef_Main</defName>
+    <label>APMProxy Greeting</label>
     <storyDefName>APMP_Proxy</storyDefName>
     <greetings>
       <li>
@@ -40,6 +40,6 @@
         <alignmentRange>-100~-50</alignmentRange>
       </li>
     </greetings>
-  </RimNovelFramework.NovelGreetingPoolDef>
+  </RimNovelFramework.NovelGreetingDef>
 
 </Defs>

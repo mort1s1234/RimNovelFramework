@@ -7,13 +7,12 @@ using Verse;
 
 namespace RimNovelFramework
 {
-    // Dialogues tab (Core): constants, state, node list, node metadata inspector, quest entry gates, and layout helpers.
+    // Dialogues tab (Core): tab layout, node list, node metadata inspector, quest entry gates, and layout helpers.
     public partial class Window_NovelEditor
     {
         private const float DialogueListRowHeight = 36f;
         private const float DialogueListRowStride = 40f;
         private const float DialogueRowStride = 30f;
-
         private const float CardPaddingTop = 6f;
         private const float CardPaddingBottom = 6f;
         private const float LineHeaderHeight = 22f;
@@ -23,6 +22,9 @@ namespace RimNovelFramework
         private enum EditorOptionActionKind { GoToNode, StartTopic, Back }
         private enum EditorLineConditionKind { None, AlignmentRange, AlignmentTier }
 
+        private readonly HashSet<int> expandedLineIndices = [];
+        private NovelEditorNode trackedLinesNode;
+
         private int draggingLineIndex = -1;
         private int draggingLineDropIndex = -1;
         private Vector2 draggingLinePointerOffset;
@@ -31,133 +33,27 @@ namespace RimNovelFramework
         private int draggingOptionDropIndex = -1;
         private Vector2 draggingOptionPointerOffset;
 
-        private readonly HashSet<int> expandedLineIndices = new HashSet<int>();
-        private NovelEditorNode trackedLinesNode;
-
-        // --- Node & Action/Condition Factories ---
-
-        private static NovelNode CreateNodeKind(NovelNodeKind kind) => kind switch
-        {
-            NovelNodeKind.RootHub => new RootHub(),
-            NovelNodeKind.CasualEntryNode => new CasualEntryNode(),
-            NovelNodeKind.QuestEntryNode => new QuestEntryNode(),
-            _ => new SubNode()
-        };
-
-        private static EditorOptionActionKind GetOptionActionKind(NovelOptionAction action) => action switch
-        {
-            StartTopicAction => EditorOptionActionKind.StartTopic,
-            BackAction => EditorOptionActionKind.Back,
-            _ => EditorOptionActionKind.GoToNode
-        };
-
-        private static void ApplyOptionActionKind(NovelDialogueOption opt, EditorOptionActionKind kind)
-        {
-            if (opt == null || GetOptionActionKind(opt.action) == kind) return;
-
-            opt.action = kind switch
-            {
-                EditorOptionActionKind.StartTopic => new StartTopicAction
-                {
-                    topicCategory = opt.action is StartTopicAction prevTopic ? TopicCategoryHelper.Normalize(prevTopic.topicCategory) : string.Empty
-                },
-                EditorOptionActionKind.Back => new BackAction(),
-                _ => new GoToNodeAction
-                {
-                    nextDialogueDefName = opt.action is GoToNodeAction prevGoTo ? (prevGoTo.nextDialogueDefName ?? string.Empty) : string.Empty
-                }
-            };
-
-            if (kind == EditorOptionActionKind.Back)
-            {
-                opt.requiredDialogueFlag = opt.forbiddenDialogueFlag = opt.setDialogueFlag = opt.clearDialogueFlag = string.Empty;
-                opt.incidentDefName = opt.questScriptDefName = string.Empty;
-                opt.consumeCasualCooldown = false;
-            }
-        }
-
-        private static EditorLineConditionKind GetLineConditionKind(NovelLineCondition condition) => condition switch
-        {
-            LineAlignmentRange => EditorLineConditionKind.AlignmentRange,
-            LineAlignmentTier => EditorLineConditionKind.AlignmentTier,
-            _ => EditorLineConditionKind.None
-        };
-
-        private static NovelLineCondition CreateLineCondition(EditorLineConditionKind kind, NovelLineCondition previous) => kind switch
-        {
-            EditorLineConditionKind.AlignmentRange => new LineAlignmentRange { range = previous is LineAlignmentRange prevRange ? prevRange.range : new FloatRange(-100f, 100f) },
-            EditorLineConditionKind.AlignmentTier => new LineAlignmentTier { tier = previous is LineAlignmentTier prevTier ? prevTier.tier : default },
-            _ => null
-        };
-
-        private static List<NovelDialogueLine> EnsureNodeLines(NovelEditorNode node)
-        {
-            node.dialogue ??= new NovelDialogueDef();
-            node.dialogue.lines ??= new List<NovelDialogueLine>();
-            for (int i = 0; i < node.dialogue.lines.Count; i++)
-                node.dialogue.lines[i] ??= new NovelDialogueLine();
-            return node.dialogue.lines;
-        }
-
-        private static string GetFirstLinePreview(NovelEditorNode node)
-        {
-            string text = node?.dialogue?.lines?.FirstOrDefault()?.textKey ?? string.Empty;
-            return text.Length > 52 ? string.Concat(text.AsSpan(0, 52), "...") : text;
-        }
-
-        private static bool NodeLinesContain(NovelEditorNode node, string keyword)
-        {
-            if (node?.dialogue?.lines == null || keyword.NullOrEmpty()) return false;
-            return node.dialogue.lines.Any(line => line != null && new[]
-            {
-                line.textKey, line.fixedName, line.voiceClipPath, line.portraitPath, line.lowAlignmentPortraitPath, line.highAlignmentPortraitPath
-            }.Any(s => !s.NullOrEmpty() && s.Contains(keyword, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        private static float GetLineCardHeight(NovelDialogueLine line, bool isExpanded)
-        {
-            var rows = new List<float> { LineHeaderHeight, UniformFieldHeight };
-            if (isExpanded && line != null)
-            {
-                rows.AddRange(new[] { UniformFieldHeight, UniformFieldHeight, UniformFieldHeight, UniformFieldHeight });
-                if (!line.hidePortrait) rows.AddRange(new[] { AudioShakeBlockHeight, PortraitRowBlockHeight, PortraitRowBlockHeight, PortraitRowBlockHeight });
-            }
-            return CardPaddingTop + MeasureStackHeight(rows, UniformCardRowGap) + CardPaddingBottom;
-        }
-
-        private static float GetOptionCardHeight(NovelDialogueOption opt)
-        {
-            bool isBack = GetOptionActionKind(opt?.action) == EditorOptionActionKind.Back;
-            var rows = new List<float> { UniformFieldHeight, UniformFieldHeight, isBack ? OptionIconRowHeight : UniformFieldHeight };
-            if (!isBack) rows.AddRange(new[] { UniformFieldHeight, AudioShakeBlockHeight, AudioShakeBlockHeight, OptionIconRowHeight, UniformFieldHeight });
-            return CardPaddingTop + MeasureStackHeight(rows, UniformCardRowGap) + CardPaddingBottom;
-        }
-
-        // --- Tab & Left/Right Panels ---
-
         private void DrawDialoguesTab(Rect rect)
         {
-            List<NovelEditorNode> allStoryNodes = GetActiveStoryNodes();
             Rect leftRect = new Rect(rect.x, rect.y, 290f, rect.height);
             Rect rightRect = new Rect(rect.x + 302f, rect.y, rect.width - 302f, rect.height);
 
             Widgets.DrawBoxSolidWithOutline(leftRect, PanelBgColor, PanelBorderColor, 1);
             Widgets.DrawBoxSolidWithOutline(rightRect, PanelBgColor, PanelBorderColor, 1);
 
-            List<NovelEditorNode> filteredNodes = DrawDialogueNodeListPanel(leftRect, allStoryNodes, GetFilteredDialogueNodes());
+            List<NovelEditorNode> allStoryNodes = GetActiveStoryNodes();
+            List<NovelEditorNode> filteredNodes = DrawDialogueLeftPanel(leftRect, allStoryNodes);
+
             if (filteredNodes.Count == 0)
             {
                 AutoSizedWidgets.LocLabel(new Vector2(rightRect.x + 20f, rightRect.y + 20f), "RimNovel.Editor.Dialogue.NoMatchingNodes", height: 36f, tipLocKey: "RimNovel.Editor.Dialogue.NoMatchingNodes", maxWidth: rightRect.width - 40f, args: [activeStoryDefName ?? string.Empty]);
                 return;
             }
 
-            DrawDialogueNodeInspectorPanel(rightRect, filteredNodes);
+            DrawDialogueRightPanel(rightRect, filteredNodes);
         }
 
-        private void ClearDialogueDragState() =>
-            draggingOptionIndex = draggingOptionDropIndex = draggingLineIndex = draggingLineDropIndex = -1;
-
-        private List<NovelEditorNode> DrawDialogueNodeListPanel(Rect leftRect, List<NovelEditorNode> allStoryNodes, List<NovelEditorNode> filteredNodes)
+        private List<NovelEditorNode> DrawDialogueLeftPanel(Rect leftRect, List<NovelEditorNode> allStoryNodes)
         {
             float innerW = Mathf.Max(0f, leftRect.width - 20f);
             float curY = leftRect.y + 8f;
@@ -168,8 +64,7 @@ namespace RimNovelFramework
             if (AutoSizedWidgets.LocButton(new Vector2(leftRect.x + 10f, curY), "RimNovel.Editor.Dialogue.NewNode", out _, height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Dialogue.NewNode", minWidth: innerW, maxWidth: innerW, args: [activeStoryDefName ?? string.Empty, defaultNewKind.ToString()]))
             {
                 NovelEditorNode created = CreateStoryNode(activeStoryDefName, $"{(activeStoryDefName.NullOrEmpty() ? "Story" : activeStoryDefName)}_Dialogue_{allStoryNodes.Count + 1}", defaultNewKind, allStoryNodes, colStep: 278f);
-                filteredNodes = GetFilteredDialogueNodes();
-                selectedNodeIndex = Mathf.Max(0, filteredNodes.IndexOf(created));
+                selectedNodeIndex = Mathf.Max(0, GetFilteredDialogueNodes().IndexOf(created));
                 ClearDialogueDragState();
                 expandedLineIndices.Clear();
             }
@@ -204,7 +99,7 @@ namespace RimNovelFramework
             if (updatedSearch != dialogueSearchQuery) { dialogueSearchQuery = updatedSearch; selectedNodeIndex = 0; }
             curY += DialogueRowStride + 2f;
 
-            filteredNodes = GetFilteredDialogueNodes();
+            List<NovelEditorNode> filteredNodes = GetFilteredDialogueNodes();
             Rect listOut = new Rect(leftRect.x + 8f, curY, leftRect.width - 16f, Mathf.Max(40f, leftRect.yMax - curY - 8f));
             Rect listView = new Rect(0f, 0f, listOut.width - 18f, Mathf.Max(listOut.height, filteredNodes.Count * DialogueListRowStride));
             Widgets.BeginScrollView(listOut, ref leftListScroll, listView);
@@ -221,28 +116,13 @@ namespace RimNovelFramework
             return filteredNodes;
         }
 
-        // --- Node Inspector & Quest Gate ---
-
-        private float MeasureInspectorContentHeight(NovelDialogueDef dlg, NovelEditorNode node)
-        {
-            float kindBlockHeight = dlg.nodeKind switch
-            {
-                QuestEntryNode qMeasure => DialogueRowStride * 3f + MeasureQuestEntryGateBoxHeight(qMeasure),
-                CasualEntryNode => DialogueRowStride * 3f,
-                _ => DialogueRowStride
-            };
-
-            return DialogueRowStride + MeasureLabeledFieldHeight() + kindBlockHeight + MeasureDialogueLinesSectionHeight(node) +
-                   (UniformControlHeight + UniformSectionGap) + MeasureStackHeight(dlg.options.Select(GetOptionCardHeight), UniformSectionGap) + CardPaddingBottom + 2f;
-        }
-
-        private void DrawDialogueNodeInspectorPanel(Rect rightRect, List<NovelEditorNode> filteredNodes)
+        private void DrawDialogueRightPanel(Rect rightRect, List<NovelEditorNode> filteredNodes)
         {
             selectedNodeIndex = Mathf.Clamp(selectedNodeIndex, 0, filteredNodes.Count - 1);
             NovelEditorNode node = filteredNodes[selectedNodeIndex];
             NovelDialogueDef dlg = node.dialogue ??= new NovelDialogueDef();
             dlg.nodeKind ??= new SubNode();
-            dlg.options ??= new List<NovelDialogueOption>();
+            dlg.options ??= [];
             List<NovelDialogueLine> lines = EnsureNodeLines(node);
 
             if (!ReferenceEquals(trackedLinesNode, node))
@@ -262,7 +142,7 @@ namespace RimNovelFramework
             var flow = new VerticalFlow(0f, formView.width, startY: 0f, defaultSpacing: 0f);
             if (!DrawInspectorHeaderRow(ref flow, formView.width, node, filteredNodes)) { Widgets.EndScrollView(); return; }
 
-            flow.CurrentY = DrawLabeledField(0f, formView.width, flow.CurrentY, "RimNovel.Editor.Dialogue.DefName", "RimNovel.Editor.Dialogue.DefName", ref dlg.defName);
+            flow.CurrentY = DrawLabeledTextField(0f, formView.width, flow.CurrentY, "RimNovel.Editor.Dialogue.DefName", "RimNovel.Editor.Dialogue.DefName", ref dlg.defName);
             if (dlg.label.NullOrEmpty()) dlg.label = dlg.defName;
 
             flow.CurrentY = DrawNodeKindBlock(formView.width, flow.CurrentY, dlg, dlg.storyDefName.NullOrEmpty() ? (activeStoryDefName ?? string.Empty) : dlg.storyDefName);
@@ -270,12 +150,27 @@ namespace RimNovelFramework
 
             Rect optActionRow = flow.Next(UniformControlHeight + UniformSectionGap);
             if (AutoSizedWidgets.LocButton(new Vector2(0f, optActionRow.y), "RimNovel.Editor.Dialogue.AddOption", out _, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Dialogue.AddOption"))
-            {
                 dlg.options.Add(new NovelDialogueOption { textKey = "RimNovel.Editor.Dialogue.DefaultOptionText".Translate(), action = new GoToNodeAction() });
-            }
 
             DrawNodeOptionsList(formView.width, flow.CurrentY, dlg);
             Widgets.EndScrollView();
+        }
+
+        private List<NovelEditorNode> GetFilteredDialogueNodes()
+        {
+            IEnumerable<NovelEditorNode> query = GetActiveStoryNodes();
+            if (dialogueNodeKindFilter.HasValue)
+                query = query.Where(n => (n.dialogue.nodeKind?.Kind ?? NovelNodeKind.SubNode) == dialogueNodeKindFilter.Value);
+
+            if (!dialogueSearchQuery.NullOrEmpty())
+            {
+                string kw = dialogueSearchQuery.Trim();
+                query = query.Where(n =>
+                    (!n.dialogue.defName.NullOrEmpty() && n.dialogue.defName.Contains(kw, StringComparison.OrdinalIgnoreCase)) ||
+                    NodeLinesContain(n, kw) ||
+                    (n.dialogue.nodeKind?.Kind ?? NovelNodeKind.SubNode).ToString().Contains(kw, StringComparison.OrdinalIgnoreCase));
+            }
+            return query.ToList();
         }
 
         private bool DrawInspectorHeaderRow(ref VerticalFlow flow, float formWidth, NovelEditorNode node, List<NovelEditorNode> filteredNodes)
@@ -294,8 +189,7 @@ namespace RimNovelFramework
             if (AutoSizedWidgets.LocButtonRight(delNodeRect.x - 8f, storyRow.y, "RimNovel.Editor.Dialogue.ChangeDefInWeb", out Rect changeStoryRect, height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Dialogue.ChangeDefInWeb"))
                 activeTab = NovelEditorTab.StoryWeb;
 
-            float maxW = Mathf.Max(0f, changeStoryRect.x - 10f);
-            AutoSizedWidgets.LocLabel(new Vector2(storyRow.x, storyRow.y + 2f), "RimNovel.Editor.Dialogue.LockedStory", height: 22f, tipLocKey: "RimNovel.Editor.Dialogue.LockedStory", maxWidth: maxW, args: [activeStoryDefName ?? string.Empty]);
+            AutoSizedWidgets.LocLabel(new Vector2(storyRow.x, storyRow.y + 2f), "RimNovel.Editor.Dialogue.LockedStory", height: 22f, tipLocKey: "RimNovel.Editor.Dialogue.LockedStory", maxWidth: Mathf.Max(0f, changeStoryRect.x - 10f), args: [activeStoryDefName ?? string.Empty]);
             return true;
         }
 
@@ -316,13 +210,12 @@ namespace RimNovelFramework
                 Rect topicMenuRect = AutoSizedWidgets.LocDropdownButtonRight(
                     formWidth, kindRowY, "RimNovel.Editor.Dialogue.TopicsMenu",
                     knownTopics.Count == 0
-                        ? new[] { new FloatMenuOption("RimNovel.Editor.Dialogue.NoExistingTopics".Translate(), null) }
+                        ? [new FloatMenuOption("RimNovel.Editor.Dialogue.NoExistingTopics".Translate(), null)]
                         : knownTopics.Select(topic => new FloatMenuOption(topic, () => casualNodeKind.topicCategory = topic)),
                     height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Dialogue.TopicsMenu");
 
                 Rect topicLbl = AutoSizedWidgets.LocLabel(new Vector2(nodeKindBtnRect.xMax + 10f, kindRowY + 2f), "RimNovel.Editor.Dialogue.Topic", height: 22f, tipLocKey: "RimNovel.Editor.Dialogue.Topic", isInlineLabel: true);
-                float topicInputX = topicLbl.xMax + 4f;
-                Rect topicInputRect = new Rect(topicInputX, kindRowY, Mathf.Max(0f, topicMenuRect.x - 6f - topicInputX), UniformFieldHeight);
+                Rect topicInputRect = new Rect(topicLbl.xMax + 4f, kindRowY, Mathf.Max(0f, topicMenuRect.x - 6f - (topicLbl.xMax + 4f)), UniformFieldHeight);
                 casualNodeKind.topicCategory = Widgets.TextField(topicInputRect, casualNodeKind.topicCategory ?? string.Empty);
                 TooltipHandler.TipRegion(topicInputRect, "RimNovel.Editor.Dialogue.Topic".Translate());
 
@@ -353,9 +246,9 @@ namespace RimNovelFramework
 
         private float DrawQuestEntryGateBox(float formWidth, float y, QuestEntryNode entryCfg)
         {
-            entryCfg.prerequisiteSucceedQuests ??= new List<QuestScriptDef>();
-            entryCfg.prerequisiteFailQuests ??= new List<QuestScriptDef>();
-            entryCfg.blockIfActiveQuests ??= new List<QuestScriptDef>();
+            entryCfg.prerequisiteSucceedQuests ??= [];
+            entryCfg.prerequisiteFailQuests ??= [];
+            entryCfg.blockIfActiveQuests ??= [];
 
             Rect gateBox = new Rect(0f, y, formWidth, MeasureQuestEntryGateBoxHeight(entryCfg));
             Widgets.DrawBoxSolidWithOutline(gateBox, new Color(0.11f, 0.15f, 0.20f, 0.92f), new Color(0.32f, 0.52f, 0.72f), 1);
@@ -367,12 +260,36 @@ namespace RimNovelFramework
                 Mathf.Min(gw * 0.55f, AutoSizedWidgets.MeasureLocWidth("RimNovel.Editor.Dialogue.PrereqSucceedQuests", isInlineLabel: true)),
                 Mathf.Min(gw * 0.55f, AutoSizedWidgets.MeasureLocWidth("RimNovel.Editor.Dialogue.PrereqFailQuests", isInlineLabel: true)));
 
-            gateFlow.CurrentY = DrawQuestDefListSection(gx, gw, gateFlow.CurrentY, "RimNovel.Editor.Dialogue.PrereqSucceedQuests", DarkNestedRowBgColor, prereqSucceedQuestBuf, v => prereqSucceedQuestBuf = v, entryCfg.prerequisiteSucceedQuests, sharedPrereqLabelW, 8f, entryCfg.prerequisiteSucceedQuestsLogic, val => entryCfg.prerequisiteSucceedQuestsLogic = val);
-            gateFlow.CurrentY = DrawQuestDefListSection(gx, gw, gateFlow.CurrentY, "RimNovel.Editor.Dialogue.PrereqFailQuests", DarkNestedRowBgColor, prereqFailQuestBuf, v => prereqFailQuestBuf = v, entryCfg.prerequisiteFailQuests, sharedPrereqLabelW, 8f, entryCfg.prerequisiteFailQuestsLogic, val => entryCfg.prerequisiteFailQuestsLogic = val);
-            gateFlow.CurrentY = DrawQuestDefListSection(gx, gw, gateFlow.CurrentY, "RimNovel.Editor.Dialogue.CandidateQuests", DarkNestedRowBgColor, blockQuestBuf, v => blockQuestBuf = v, entryCfg.blockIfActiveQuests);
+            gateFlow.CurrentY = DrawQuestLogicHeaderAndList(gx, gw, gateFlow.CurrentY, "RimNovel.Editor.Dialogue.PrereqSucceedQuests", ref prereqSucceedQuestBuf, entryCfg.prerequisiteSucceedQuests, sharedPrereqLabelW, 8f, entryCfg.prerequisiteSucceedQuestsLogic, val => entryCfg.prerequisiteSucceedQuestsLogic = val);
+            gateFlow.CurrentY = DrawQuestLogicHeaderAndList(gx, gw, gateFlow.CurrentY, "RimNovel.Editor.Dialogue.PrereqFailQuests", ref prereqFailQuestBuf, entryCfg.prerequisiteFailQuests, sharedPrereqLabelW, 8f, entryCfg.prerequisiteFailQuestsLogic, val => entryCfg.prerequisiteFailQuestsLogic = val);
+
+            AutoSizedWidgets.LocLabel(new Vector2(gx, gateFlow.CurrentY), "RimNovel.Editor.Dialogue.CandidateQuests", height: 24f, tipLocKey: "RimNovel.Editor.Dialogue.CandidateQuests", isInlineLabel: false, maxWidth: gw);
+            gateFlow.CurrentY = DrawDefList(gx, gw, gateFlow.CurrentY + 24f, "RimNovel.Editor.Dialogue.CandidateQuests", ref blockQuestBuf, entryCfg.blockIfActiveQuests, "RimNovel.Editor.Common.SelectQuest", layout: DialogueQuestListBodyLayout);
+
             DrawQuestGateTimingAndRegrantRows(gx, gateFlow.CurrentY, entryCfg);
 
             return gateBox.yMax + UniformSectionGap + 2f;
+        }
+
+        private static float DrawQuestLogicHeaderAndList(
+            float gx, float gw, float gy, string tipKey,
+            ref string buffer, List<QuestScriptDef> items,
+            float logicLabelWidth, float logicGap,
+            QuestEntryNodePrerequisiteLogic logicValue,
+            Action<QuestEntryNodePrerequisiteLogic> setLogicValue)
+        {
+            Rect titleRow = new Rect(gx, gy, gw, DialogueRowStride);
+            AutoSizedWidgets.LocLabel(new Vector2(gx, titleRow.y + 3f), tipKey, height: 20f, tipLocKey: tipKey, maxWidth: logicLabelWidth);
+            AutoSizedWidgets.LocDropdownButton(
+                new Vector2(gx + logicLabelWidth + logicGap, titleRow.y),
+                logicValue == QuestEntryNodePrerequisiteLogic.Or ? "RimNovel.Editor.Dialogue.LogicOr" : "RimNovel.Editor.Dialogue.LogicAnd",
+                [
+                    new FloatMenuOption("RimNovel.Editor.Dialogue.LogicAnd".Translate(), () => setLogicValue?.Invoke(QuestEntryNodePrerequisiteLogic.And)),
+                    new FloatMenuOption("RimNovel.Editor.Dialogue.LogicOr".Translate(), () => setLogicValue?.Invoke(QuestEntryNodePrerequisiteLogic.Or))
+                ],
+                height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Dialogue.PrereqLogic", maxWidth: Mathf.Max(0f, gw - logicLabelWidth - logicGap));
+
+            return DrawDefList(gx, gw, titleRow.yMax, tipKey, ref buffer, items, "RimNovel.Editor.Common.SelectQuest", layout: DialogueQuestListBodyLayout);
         }
 
         private static void DrawQuestGateTimingAndRegrantRows(float gx, float y, QuestEntryNode entryCfg)
@@ -400,82 +317,29 @@ namespace RimNovelFramework
                 entryCfg.daysUntilGrantAgainOnSuccess = DrawFloatRangeRow(inputStartX, y, 0f, "RimNovel.Editor.Dialogue.DaysUntilGrantAgain", entryCfg.daysUntilGrantAgainOnSuccess);
         }
 
-        private static float DrawQuestDefListSection(
-            float gx, float gw, float gy, string tipKey, Color rowColor,
-            string buffer, Action<string> setBuffer, List<QuestScriptDef> items,
-            float? logicLabelWidth = null, float logicGap = 0f,
-            QuestEntryNodePrerequisiteLogic logicValue = QuestEntryNodePrerequisiteLogic.And,
-            Action<QuestEntryNodePrerequisiteLogic> setLogicValue = null)
+        private void ClearDialogueDragState() =>
+            draggingOptionIndex = draggingOptionDropIndex = draggingLineIndex = draggingLineDropIndex = -1;
+
+        private float MeasureInspectorContentHeight(NovelDialogueDef dlg, NovelEditorNode node)
         {
-            var flow = new VerticalFlow(gx, gw, gy, defaultSpacing: 0f);
-            if (logicLabelWidth.HasValue)
+            float kindBlockHeight = dlg.nodeKind switch
             {
-                Rect titleRow = flow.Next(DialogueRowStride);
-                AutoSizedWidgets.LocLabel(new Vector2(gx, titleRow.y + 3f), tipKey, height: 20f, tipLocKey: tipKey, maxWidth: logicLabelWidth.Value);
-                AutoSizedWidgets.LocDropdownButton(
-                    new Vector2(gx + logicLabelWidth.Value + logicGap, titleRow.y),
-                    logicValue == QuestEntryNodePrerequisiteLogic.Or ? "RimNovel.Editor.Dialogue.LogicOr" : "RimNovel.Editor.Dialogue.LogicAnd",
-                    new[]
-                    {
-                        new FloatMenuOption("RimNovel.Editor.Dialogue.LogicAnd".Translate(), () => setLogicValue?.Invoke(QuestEntryNodePrerequisiteLogic.And)),
-                        new FloatMenuOption("RimNovel.Editor.Dialogue.LogicOr".Translate(), () => setLogicValue?.Invoke(QuestEntryNodePrerequisiteLogic.Or))
-                    },
-                    height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Dialogue.PrereqLogic", maxWidth: Mathf.Max(0f, gw - logicLabelWidth.Value - logicGap));
-            }
-            else
-            {
-                Rect titleSlot = flow.Next(24f);
-                AutoSizedWidgets.LocLabel(new Vector2(gx, titleSlot.y), tipKey, height: titleSlot.height, tipLocKey: tipKey, maxWidth: gw);
-            }
+                QuestEntryNode qMeasure => DialogueRowStride * 3f + MeasureQuestEntryGateBoxHeight(qMeasure),
+                CasualEntryNode => DialogueRowStride * 3f,
+                _ => DialogueRowStride
+            };
 
-            string currentBuffer = buffer ?? string.Empty;
-            Rect inputRow = flow.Next(DialogueRowStride);
-            if (AutoSizedWidgets.LocButtonRight(gx + gw, inputRow.y, "RimNovel.Editor.Common.Add", out Rect addBtnRect, height: UniformFieldHeight, tipLocKey: tipKey))
-            {
-                QuestScriptDef qDef = DefDatabase<QuestScriptDef>.GetNamedSilentFail(currentBuffer.Trim());
-                if (qDef != null && !items.Contains(qDef))
-                {
-                    items.Add(qDef);
-                    setBuffer?.Invoke(string.Empty);
-                    GUIUtility.keyboardControl = 0;
-                }
-            }
-
-            List<FloatMenuOption> questMenu = DefDatabase<QuestScriptDef>.AllDefsListForReading
-                .Where(d => d != null && !d.defName.NullOrEmpty()).OrderBy(d => d.defName)
-                .Select(def => new FloatMenuOption(def.label.NullOrEmpty() ? def.defName : $"{def.defName} ({def.label})", () =>
-                {
-                    setBuffer?.Invoke(def.defName);
-                    GUIUtility.keyboardControl = 0;
-                    GUI.changed = true;
-                })).ToList();
-
-            Rect pickBtnRect = AutoSizedWidgets.LocDropdownButtonRight(addBtnRect.x - 6f, inputRow.y, currentBuffer.NullOrEmpty() ? "RimNovel.Editor.Common.SelectQuest" : currentBuffer, questMenu, height: UniformFieldHeight, tipLocKey: "RimNovel.Editor.Common.SelectQuest");
-            string editedBuffer = Widgets.TextField(new Rect(gx, inputRow.y, Mathf.Max(0f, pickBtnRect.x - 6f - gx), UniformFieldHeight), currentBuffer);
-            if (editedBuffer != currentBuffer) setBuffer?.Invoke(editedBuffer);
-
-            for (int i = items.Count - 1; i >= 0; i--)
-            {
-                Rect itemSlot = flow.Next(DialogueRowStride);
-                Rect rowRect = new Rect(gx, itemSlot.y, gw, UniformFieldHeight);
-                Widgets.DrawBoxSolid(rowRect, rowColor);
-                if (AutoSizedWidgets.LocButtonRight(rowRect.xMax - 4f, rowRect.y + 1f, "RimNovel.Editor.Common.Remove", out Rect rmBtnRect, height: UniformFieldHeight - 2f, tipLocKey: "RimNovel.Editor.Dialogue.RemoveQuest"))
-                    items.RemoveAt(i);
-                AutoSizedWidgets.LabelWithWidth(new Vector2(rowRect.x + 8f, rowRect.y + 3f), items[i]?.defName ?? string.Empty, Mathf.Max(0f, rmBtnRect.x - 4f - (rowRect.x + 8f)), height: 20f);
-            }
-
-            return flow.CurrentY;
+            return DialogueRowStride + LabeledFieldBlockHeight + UniformFieldSpacing + kindBlockHeight + MeasureDialogueLinesSectionHeight(node) +
+                   (UniformControlHeight + UniformSectionGap) + MeasureStackHeight(dlg.options.Select(GetOptionCardHeight), UniformSectionGap) + CardPaddingBottom + 2f;
         }
 
-        // --- Measurement & Field Helpers ---
-
-        private static float MeasureQuestDefListSectionHeight(int itemCount, bool hasLogicRow = false) =>
-            (hasLogicRow ? DialogueRowStride : 24f) + DialogueRowStride + Mathf.Max(0, itemCount) * DialogueRowStride;
+        private static float MeasureQuestDefListSectionHeight(int itemCount, float headerHeight = 24f) =>
+            MeasureListHeight(itemCount, DialogueQuestListBodyLayout, headerHeight);
 
         private static float MeasureQuestEntryGateBoxHeight(QuestEntryNode q) => q == null ? 0f : 8f +
-            MeasureQuestDefListSectionHeight(q.prerequisiteSucceedQuests?.Count ?? 0, hasLogicRow: true) +
-            MeasureQuestDefListSectionHeight(q.prerequisiteFailQuests?.Count ?? 0, hasLogicRow: true) +
-            MeasureQuestDefListSectionHeight(q.blockIfActiveQuests?.Count ?? 0, hasLogicRow: false) +
+            MeasureQuestDefListSectionHeight(q.prerequisiteSucceedQuests?.Count ?? 0, DialogueRowStride) +
+            MeasureQuestDefListSectionHeight(q.prerequisiteFailQuests?.Count ?? 0, DialogueRowStride) +
+            MeasureQuestDefListSectionHeight(q.blockIfActiveQuests?.Count ?? 0, 24f) +
             DialogueRowStride * 3f;
 
         private float MeasureDialogueLinesSectionHeight(NovelEditorNode node)
@@ -489,11 +353,9 @@ namespace RimNovelFramework
             float minVal = Mathf.Clamp(range.min, -100f, 100f);
             float maxVal = Mathf.Clamp(range.max, minVal, 100f);
 
-            float minX = x;
-            if (!labelText.NullOrEmpty())
-                minX = AutoSizedWidgets.LocLabel(new Vector2(x, y + 3f), labelText, height: 20f, isInlineLabel: true, minWidth: minLabelWidth).xMax + 4f;
-            else if (labelWidth > 0f)
-                minX = x + labelWidth + 4f;
+            float minX = !labelText.NullOrEmpty()
+                ? AutoSizedWidgets.LocLabel(new Vector2(x, y + 3f), labelText, height: 20f, isInlineLabel: true, minWidth: minLabelWidth).xMax + 4f
+                : labelWidth > 0f ? x + labelWidth + 4f : x;
 
             const float fieldW = 58f, tildeW = 16f;
             minVal = DrawClampedFloatField(new Rect(minX, y, fieldW, UniformFieldHeight), minVal, "RimNovel.Editor.Common.RangeMin", -100f, maxVal);
@@ -523,7 +385,6 @@ namespace RimNovelFramework
             if (!string.IsNullOrEmpty(normalized)) target.Add(normalized);
         }
 
-        // Collects normalized topic categories across authoring nodes and compiled runtime defs.
         private static List<string> CollectKnownTopicCategories(string storyDefName)
         {
             var topics = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -535,11 +396,101 @@ namespace RimNovelFramework
                 if (filterByStory && !string.Equals(dlg.storyDefName?.Trim(), storyDefName.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
 
                 if (dlg.nodeKind is CasualEntryNode casual) AddNormalizedTopic(topics, casual.topicCategory);
-                foreach (NovelDialogueOption opt in dlg.options ?? Enumerable.Empty<NovelDialogueOption>())
+                foreach (NovelDialogueOption opt in dlg.options ?? [])
                     if (opt?.action is StartTopicAction st) AddNormalizedTopic(topics, st.topicCategory);
             }
 
             return topics.OrderBy(t => t, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private static NovelNode CreateNodeKind(NovelNodeKind kind) => kind switch
+        {
+            NovelNodeKind.RootHub => new RootHub(),
+            NovelNodeKind.CasualEntryNode => new CasualEntryNode(),
+            NovelNodeKind.QuestEntryNode => new QuestEntryNode(),
+            _ => new SubNode()
+        };
+
+        private static EditorOptionActionKind GetOptionActionKind(NovelOptionAction action) => action switch
+        {
+            StartTopicAction => EditorOptionActionKind.StartTopic,
+            BackAction => EditorOptionActionKind.Back,
+            _ => EditorOptionActionKind.GoToNode
+        };
+
+        private static void ApplyOptionActionKind(NovelDialogueOption opt, EditorOptionActionKind kind)
+        {
+            if (opt == null || GetOptionActionKind(opt.action) == kind) return;
+            opt.action = kind switch
+            {
+                EditorOptionActionKind.StartTopic => new StartTopicAction { topicCategory = opt.action is StartTopicAction prevTopic ? TopicCategoryHelper.Normalize(prevTopic.topicCategory) : string.Empty },
+                EditorOptionActionKind.Back => new BackAction(),
+                _ => new GoToNodeAction { nextDialogueDefName = opt.action is GoToNodeAction prevGoTo ? (prevGoTo.nextDialogueDefName ?? string.Empty) : string.Empty }
+            };
+            if (kind == EditorOptionActionKind.Back)
+            {
+                opt.requiredDialogueFlag = opt.forbiddenDialogueFlag = opt.setDialogueFlag = opt.clearDialogueFlag = string.Empty;
+                opt.incidentDefName = null;
+                opt.questScriptDefName = null;
+                opt.consumeCasualCooldown = false;
+            }
+        }
+
+        private static EditorLineConditionKind GetLineConditionKind(NovelLineCondition condition) => condition switch
+        {
+            LineAlignmentRange => EditorLineConditionKind.AlignmentRange,
+            LineAlignmentTier => EditorLineConditionKind.AlignmentTier,
+            _ => EditorLineConditionKind.None
+        };
+
+        private static NovelLineCondition CreateLineCondition(EditorLineConditionKind kind, NovelLineCondition previous) => kind switch
+        {
+            EditorLineConditionKind.AlignmentRange => new LineAlignmentRange { range = previous is LineAlignmentRange prevRange ? prevRange.range : new FloatRange(-100f, 100f) },
+            EditorLineConditionKind.AlignmentTier => new LineAlignmentTier { tier = previous is LineAlignmentTier prevTier ? prevTier.tier : default },
+            _ => null
+        };
+
+        private static List<NovelDialogueLine> EnsureNodeLines(NovelEditorNode node)
+        {
+            node.dialogue ??= new NovelDialogueDef();
+            node.dialogue.lines ??= [];
+            for (int i = 0; i < node.dialogue.lines.Count; i++)
+                node.dialogue.lines[i] ??= new NovelDialogueLine();
+            return node.dialogue.lines;
+        }
+
+        private static string GetFirstLinePreview(NovelEditorNode node)
+        {
+            string text = node?.dialogue?.lines?.FirstOrDefault()?.textKey ?? string.Empty;
+            return text.Length > 52 ? string.Concat(text.AsSpan(0, 52), "...") : text;
+        }
+
+        private static bool NodeLinesContain(NovelEditorNode node, string keyword)
+        {
+            if (node?.dialogue?.lines == null || keyword.NullOrEmpty()) return false;
+            return node.dialogue.lines.Any(line => line != null && new[]
+            {
+                line.textKey, line.fixedName, line.voiceClipPath, line.portraitPath, line.lowAlignmentPortraitPath, line.highAlignmentPortraitPath
+            }.Any(s => !s.NullOrEmpty() && s.Contains(keyword, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        private static float GetLineCardHeight(NovelDialogueLine line, bool isExpanded)
+        {
+            var rows = new List<float> { LineHeaderHeight, UniformFieldHeight };
+            if (isExpanded && line != null)
+            {
+                rows.AddRange([UniformFieldHeight, UniformFieldHeight, UniformFieldHeight, UniformFieldHeight]);
+                if (!line.hidePortrait) rows.AddRange([AudioShakeBlockHeight, PortraitRowBlockHeight, PortraitRowBlockHeight, PortraitRowBlockHeight]);
+            }
+            return CardPaddingTop + MeasureStackHeight(rows, UniformCardRowGap) + CardPaddingBottom;
+        }
+
+        private static float GetOptionCardHeight(NovelDialogueOption opt)
+        {
+            bool isBack = GetOptionActionKind(opt?.action) == EditorOptionActionKind.Back;
+            var rows = new List<float> { UniformFieldHeight, UniformFieldHeight, isBack ? OptionIconRowHeight : UniformFieldHeight };
+            if (!isBack) rows.AddRange([UniformFieldHeight, AudioShakeBlockHeight, AudioShakeBlockHeight, OptionIconRowHeight, UniformFieldHeight]);
+            return CardPaddingTop + MeasureStackHeight(rows, UniformCardRowGap) + CardPaddingBottom;
         }
     }
 }

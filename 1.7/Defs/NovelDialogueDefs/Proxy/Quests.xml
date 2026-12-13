@@ -16,22 +16,15 @@
     <options>
       <li>
         <textKey>APMP_Quest_01_Opt_Supply</textKey>
-        <alignmentRange>-100~100</alignmentRange>
         <alignmentChange>10</alignmentChange>
+        <alignmentRange>-100~100</alignmentRange>
         <incidentDefName>ResourcePodCrash</incidentDefName>
       </li>
       <li>
         <textKey>APMP_Quest_01_Opt_Raid</textKey>
-        <alignmentRange>-100~0</alignmentRange>
         <alignmentChange>-15</alignmentChange>
+        <alignmentRange>-100~0</alignmentRange>
         <incidentDefName>RaidEnemy</incidentDefName>
-      </li>
-      <li>
-        <textKey>APMP_Quest_01_Opt_ToEnding</textKey>
-        <alignmentRange>-100~100</alignmentRange>
-        <action Class="RimNovelFramework.GoToNodeAction">
-          <nextDialogueDefName>APMP_Ending_FinalChoice</nextDialogueDefName>
-        </action>
       </li>
       <li>
         <textKey>RimNovel.UI_BackToRoot</textKey>

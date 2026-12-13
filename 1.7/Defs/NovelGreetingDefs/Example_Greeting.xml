@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Defs>
 
-  <RimNovelFramework.NovelGreetingPoolDef>
-    <defName>Example_GreetingPool_Main</defName>
-    <label>Example Greeting Pool</label>
+  <RimNovelFramework.NovelGreetingDef>
+    <defName>Example_GreetingDef_Main</defName>
+    <label>Example Greeting</label>
     <storyDefName>RimNovel_Example</storyDefName>
     <greetings>
       <li>
@@ -39,6 +39,6 @@
         <alignmentRange>-100~-50</alignmentRange>
       </li>
     </greetings>
-  </RimNovelFramework.NovelGreetingPoolDef>
+  </RimNovelFramework.NovelGreetingDef>
 
 </Defs>

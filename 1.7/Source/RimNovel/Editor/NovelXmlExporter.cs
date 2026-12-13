@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,6 +11,7 @@ namespace RimNovelFramework
     public static class NovelXmlExporter
     {
         private static readonly UTF8Encoding Utf8WithBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        private static readonly CultureInfo InvCulture = CultureInfo.InvariantCulture;
 
         public static string GetExportDirectoryPath()
         {
@@ -92,31 +94,27 @@ namespace RimNovelFramework
 
             string storyDefName = story.defName.Trim();
             string fixedName = story.fixedName?.Trim();
-            List<string> specificPawnThingIds = CleanDistinctStrings(story.specificPawnThingID);
-            List<string> raceDefs = CleanDistinctDefNames(story.raceThingDefs);
-            List<string> kindDefs = CleanDistinctDefNames(story.pawnKindDefs);
-            List<string> initialFlags = CleanDistinctStrings(story.initialFlags);
 
             sb.AppendLine("  <RimNovelFramework.NovelStoryDef>");
             sb.AppendLine($"    <defName>{EscapeXml(storyDefName)}</defName>");
             AppendOptionalElement(sb, "fixedName", fixedName, "    ");
 
-            AppendListXml(sb, "specificPawnThingID", specificPawnThingIds, "    ");
-            AppendListXml(sb, "raceThingDefs", raceDefs, "    ");
-            AppendListXml(sb, "pawnKindDefs", kindDefs, "    ");
+            AppendListXml(sb, "specificPawnThingID", CleanDistinctStrings(story.specificPawnThingID), "    ");
+            AppendListXml(sb, "raceThingDefs", CleanDistinctDefNames(story.raceThingDefs), "    ");
+            AppendListXml(sb, "pawnKindDefs", CleanDistinctDefNames(story.pawnKindDefs), "    ");
 
             AppendOptionalElement(sb, "alignmentLabel", story.alignmentLabel, "    ");
             AppendOptionalElement(sb, "lowAlignmentLabel", story.lowAlignmentLabel, "    ");
             AppendOptionalElement(sb, "midAlignmentLabel", story.midAlignmentLabel, "    ");
             AppendOptionalElement(sb, "highAlignmentLabel", story.highAlignmentLabel, "    ");
 
-            sb.AppendLine($"    <initialAlignment>{story.initialAlignment:0.##}</initialAlignment>");
-            sb.AppendLine($"    <lowAlignmentMax>{story.lowAlignmentMax:0.##}</lowAlignmentMax>");
-            sb.AppendLine($"    <highAlignmentMin>{story.highAlignmentMin:0.##}</highAlignmentMin>");
+            sb.AppendLine($"    <initialAlignment>{FormatFloat(story.initialAlignment)}</initialAlignment>");
+            sb.AppendLine($"    <lowAlignmentMax>{FormatFloat(story.lowAlignmentMax)}</lowAlignmentMax>");
+            sb.AppendLine($"    <highAlignmentMin>{FormatFloat(story.highAlignmentMin)}</highAlignmentMin>");
 
             sb.AppendLine($"    <syncAcrossPawns>{(story.syncAcrossPawns ? "true" : "false")}</syncAcrossPawns>");
-            sb.AppendLine($"    <casualCooldownDays>{Math.Max(0, story.casualCooldownDays)}</casualCooldownDays>");
-            AppendListXml(sb, "initialFlags", initialFlags, "    ");
+            sb.AppendLine($"    <casualCooldownDays>{Math.Max(0, story.casualCooldownDays).ToString(InvCulture)}</casualCooldownDays>");
+            AppendListXml(sb, "initialFlags", CleanDistinctStrings(story.initialFlags), "    ");
 
             AppendOptionalElement(sb, "defaultPortraitPath", story.defaultPortraitPath?.Trim(), "    ");
             AppendOptionalElement(sb, "lowAlignmentPortraitPath", story.lowAlignmentPortraitPath?.Trim(), "    ");
@@ -131,7 +129,6 @@ namespace RimNovelFramework
 
             sb.AppendLine("  <RimNovelFramework.NovelDialogueDef>");
             sb.AppendLine($"    <defName>{EscapeXml(effectiveDefName)}</defName>");
-            sb.AppendLine($"    <label>{EscapeXml(effectiveDefName)}</label>");
             sb.AppendLine($"    <storyDefName>{EscapeXml(dialogue.storyDefName)}</storyDefName>");
 
             AppendNodeKindXml(sb, dialogue.nodeKind, "    ");
@@ -176,9 +173,9 @@ namespace RimNovelFramework
                 sb.AppendLine($"{indent}  <prerequisiteFailQuestsLogic>{EscapeXml(q.prerequisiteFailQuestsLogic.ToString())}</prerequisiteFailQuestsLogic>");
                 AppendListXml(sb, "prerequisiteFailQuests", CleanDistinctDefNames(q.prerequisiteFailQuests), indent + "  ");
                 if (q.conditionMinDaysSinceStart > 0f)
-                    sb.AppendLine($"{indent}  <conditionMinDaysSinceStart>{q.conditionMinDaysSinceStart:0.##}</conditionMinDaysSinceStart>");
+                    sb.AppendLine($"{indent}  <conditionMinDaysSinceStart>{FormatFloat(q.conditionMinDaysSinceStart)}</conditionMinDaysSinceStart>");
                 if (q.conditionMinDaysSincePreQuestsEnd > 0f)
-                    sb.AppendLine($"{indent}  <conditionMinDaysSincePreQuestsEnd>{q.conditionMinDaysSincePreQuestsEnd:0.##}</conditionMinDaysSincePreQuestsEnd>");
+                    sb.AppendLine($"{indent}  <conditionMinDaysSincePreQuestsEnd>{FormatFloat(q.conditionMinDaysSincePreQuestsEnd)}</conditionMinDaysSincePreQuestsEnd>");
                 AppendListXml(sb, "blockIfActiveQuests", CleanDistinctDefNames(q.blockIfActiveQuests), indent + "  ");
                 sb.AppendLine($"{indent}  <grantAgainIfActiveQuestsOnFailure>{(q.grantAgainIfActiveQuestsOnFailure ? "true" : "false")}</grantAgainIfActiveQuestsOnFailure>");
                 AppendRangeElement(sb, "daysUntilGrantAgainOnFailure", q.daysUntilGrantAgainOnFailure, indent + "  ");
@@ -252,29 +249,27 @@ namespace RimNovelFramework
             bool isBackAction = opt.action is BackAction;
             sb.AppendLine("      <li>");
             sb.AppendLine($"        <textKey>{EscapeXml(opt.textKey)}</textKey>");
+            AppendActionXml(sb, opt.action, "        ");
 
             if (includeZeroAlignmentChange || opt.alignmentChange != 0f)
-                sb.AppendLine($"        <alignmentChange>{opt.alignmentChange:0.##}</alignmentChange>");
+                sb.AppendLine($"        <alignmentChange>{FormatFloat(opt.alignmentChange)}</alignmentChange>");
             // BackAction only exports display text, optional alignment delta, and icon.
-            if (isBackAction)
+            if (!isBackAction)
             {
-                AppendOptionalElement(sb, "iconPath", opt.iconPath, "        ");
-                AppendActionXml(sb, opt.action, "        ");
-                sb.AppendLine("      </li>");
-                return;
+                AppendRangeElement(sb, "alignmentRange", opt.alignmentRange, "        ");
+                AppendOptionalElement(sb, "requiredDialogueFlag", opt.requiredDialogueFlag, "        ");
+                AppendOptionalElement(sb, "forbiddenDialogueFlag", opt.forbiddenDialogueFlag, "        ");
+                AppendOptionalElement(sb, "setDialogueFlag", opt.setDialogueFlag, "        ");
+                AppendOptionalElement(sb, "clearDialogueFlag", opt.clearDialogueFlag, "        ");
             }
-
-            AppendRangeElement(sb, "alignmentRange", opt.alignmentRange, "        ");
-            AppendOptionalElement(sb, "requiredDialogueFlag", opt.requiredDialogueFlag, "        ");
-            AppendOptionalElement(sb, "forbiddenDialogueFlag", opt.forbiddenDialogueFlag, "        ");
-            AppendOptionalElement(sb, "setDialogueFlag", opt.setDialogueFlag, "        ");
-            AppendOptionalElement(sb, "clearDialogueFlag", opt.clearDialogueFlag, "        ");
             AppendOptionalElement(sb, "iconPath", opt.iconPath, "        ");
-            AppendOptionalElement(sb, "incidentDefName", opt.incidentDefName, "        ");
-            AppendOptionalElement(sb, "questScriptDefName", opt.questScriptDefName, "        ");
-            AppendActionXml(sb, opt.action, "        ");
-            if (opt.consumeCasualCooldown)
-                sb.AppendLine("        <consumeCasualCooldown>true</consumeCasualCooldown>");
+            if (!isBackAction)
+            {
+                AppendOptionalElement(sb, "incidentDefName", opt.incidentDefName?.defName?.Trim(), "        ");
+                AppendOptionalElement(sb, "questScriptDefName", opt.questScriptDefName?.defName?.Trim(), "        ");
+                if (opt.consumeCasualCooldown)
+                    sb.AppendLine("        <consumeCasualCooldown>true</consumeCasualCooldown>");
+            }
 
             sb.AppendLine("      </li>");
         }
@@ -304,13 +299,15 @@ namespace RimNovelFramework
             sb.AppendLine($"{indent}<action Class=\"{EscapeXml(typeName)}\" />");
         }
 
+        private static string FormatFloat(float value) => value.ToString("0.##", InvCulture);
+
         private static void AppendOptionalElement(StringBuilder sb, string tagName, string value, string indent)
         {
             if (!value.NullOrEmpty()) sb.AppendLine($"{indent}<{tagName}>{EscapeXml(value)}</{tagName}>");
         }
 
         private static void AppendRangeElement(StringBuilder sb, string tagName, FloatRange range, string indent) =>
-            sb.AppendLine($"{indent}<{tagName}>{range.min:0.##}~{range.max:0.##}</{tagName}>");
+            sb.AppendLine($"{indent}<{tagName}>{FormatFloat(range.min)}~{FormatFloat(range.max)}</{tagName}>");
 
         private static void AppendListXml(StringBuilder sb, string tagName, IEnumerable<string> items, string indent)
         {

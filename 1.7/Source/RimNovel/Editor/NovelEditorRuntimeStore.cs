@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -13,9 +12,7 @@ namespace RimNovelFramework
         {
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
-                GlobalNovelAuthoringStore.LoadFromDisk();
                 GlobalNovelAuthoringStore.EnsureStoryDefsForAllNodes();
-                GlobalNovelAuthoringStore.CompileAllToRuntimeDefs(logWarnings: false);
                 ApplyTargetsToWorldPawns();
             }
         }
@@ -25,24 +22,25 @@ namespace RimNovelFramework
         public NovelStoryDef GetCompiledStoryDef(string storyDefName) =>
             storyDefName.NullOrEmpty()
                 ? null
-                : (GlobalNovelAuthoringStore.CompiledStoryDefs.TryGetValue(storyDefName, out NovelStoryDef s) && s != null
-                    ? s
-                    : DefDatabase<NovelStoryDef>.GetNamedSilentFail(storyDefName));
+                : (GlobalNovelAuthoringStore.StoryDefs.FirstOrDefault(s => s != null && s.defName == storyDefName)
+                    ?? DefDatabase<NovelStoryDef>.GetNamedSilentFail(storyDefName));
 
         public NovelDialogueDef GetCompiledDialogueDef(string defName) =>
             defName.NullOrEmpty()
                 ? null
-                : (GlobalNovelAuthoringStore.CompiledDialogueDefs.TryGetValue(defName, out NovelDialogueDef d) && d != null
-                    ? d
-                    : DefDatabase<NovelDialogueDef>.GetNamedSilentFail(defName));
+                : (GlobalNovelAuthoringStore.Nodes.FirstOrDefault(n => n?.dialogue?.defName == defName)?.dialogue
+                    ?? DefDatabase<NovelDialogueDef>.GetNamedSilentFail(defName));
 
         public IEnumerable<NovelDialogueDef> GetAllEffectiveDefs()
         {
             var merged = new Dictionary<string, NovelDialogueDef>();
             foreach (NovelDialogueDef def in DefDatabase<NovelDialogueDef>.AllDefsListForReading)
                 if (def != null && !def.defName.NullOrEmpty()) merged[def.defName] = def;
-            foreach (var kv in GlobalNovelAuthoringStore.CompiledDialogueDefs)
-                if (kv.Value != null && !kv.Key.NullOrEmpty()) merged[kv.Key] = kv.Value;
+            foreach (NovelEditorNode node in GlobalNovelAuthoringStore.Nodes)
+            {
+                NovelDialogueDef def = node?.dialogue;
+                if (def != null && !def.defName.NullOrEmpty()) merged[def.defName] = def;
+            }
             return merged.Values;
         }
 
@@ -50,7 +48,6 @@ namespace RimNovelFramework
         {
             tracker ??= Find.World?.GetComponent<WorldComponent_NovelTracker>();
             if (tracker == null || Find.Maps == null) return;
-
             foreach (Map map in Find.Maps)
             {
                 foreach (Pawn pawn in map.mapPawns?.AllPawnsSpawned ?? Enumerable.Empty<Pawn>())
@@ -72,23 +69,19 @@ namespace RimNovelFramework
 
             foreach (NovelStoryDef s in DefDatabase<NovelStoryDef>.AllDefsListForReading)
             {
-                if (s == null || s.defName.NullOrEmpty()) continue;
-                if (!MatchesFilter(s.defName, filter)) continue;
+                if (s == null || s.defName.NullOrEmpty() || !MatchesFilter(s.defName, filter)) continue;
                 UpsertImportedItem(GlobalNovelAuthoringStore.StoryDefs, s, x => x?.defName, overwriteExisting);
             }
 
             foreach (NovelDialogueDef d in DefDatabase<NovelDialogueDef>.AllDefsListForReading)
             {
-                if (d == null || d.defName.NullOrEmpty() || d.storyDefName.NullOrEmpty()) continue;
-                if (!MatchesFilter(d.storyDefName, filter)) continue;
-
+                if (d == null || d.defName.NullOrEmpty() || d.storyDefName.NullOrEmpty() || !MatchesFilter(d.storyDefName, filter)) continue;
                 NovelEditorNode existingNode = GlobalNovelAuthoringStore.Nodes.FirstOrDefault(n => n?.dialogue?.defName == d.defName);
                 if (existingNode != null)
                 {
                     if (overwriteExisting) existingNode.dialogue = d;
                     continue;
                 }
-
                 GlobalNovelAuthoringStore.GetOrCreateStoryDef(d.storyDefName);
                 int count = GlobalNovelAuthoringStore.Nodes.Count(n => n?.dialogue?.storyDefName == d.storyDefName);
                 GlobalNovelAuthoringStore.Nodes.Add(new NovelEditorNode
@@ -98,12 +91,26 @@ namespace RimNovelFramework
                 });
             }
 
-            foreach (NovelGreetingPoolDef g in DefDatabase<NovelGreetingPoolDef>.AllDefsListForReading)
+            ImportSimpleDefs(GlobalNovelAuthoringStore.GreetingDefs, DefDatabase<NovelGreetingDef>.AllDefsListForReading, g => g?.defName, g => g?.storyDefName, filter, overwriteExisting);
+            ImportSimpleDefs(GlobalNovelAuthoringStore.ReactionDefs, DefDatabase<NovelReactionDef>.AllDefsListForReading, r => r?.defName, r => r?.storyDefName, filter, overwriteExisting);
+        }
+
+        private static void ImportSimpleDefs<TDef>(
+            List<TDef> targetList,
+            IEnumerable<TDef> sourceDefs,
+            Func<TDef, string> getDefName,
+            Func<TDef, string> getStoryDefName,
+            string filter,
+            bool overwriteExisting) where TDef : Def
+        {
+            foreach (TDef item in sourceDefs)
             {
-                if (g == null || g.defName.NullOrEmpty() || g.storyDefName.NullOrEmpty()) continue;
-                if (!MatchesFilter(g.storyDefName, filter)) continue;
-                GlobalNovelAuthoringStore.GetOrCreateStoryDef(g.storyDefName);
-                UpsertImportedItem(GlobalNovelAuthoringStore.GreetingPools, g, x => x?.defName, overwriteExisting);
+                string defName = getDefName(item);
+                string storyName = getStoryDefName(item);
+                if (item == null || defName.NullOrEmpty() || storyName.NullOrEmpty() || !MatchesFilter(storyName, filter)) continue;
+
+                GlobalNovelAuthoringStore.GetOrCreateStoryDef(storyName);
+                UpsertImportedItem(targetList, item, getDefName, overwriteExisting);
             }
         }
 
@@ -122,93 +129,6 @@ namespace RimNovelFramework
             {
                 list.Add(item);
             }
-        }
-
-        // --- Reactions & Incidents ---
-
-        public void EvaluateEventReactions(
-            WorldComponent_NovelTracker tracker,
-            NovelReactionTriggerType triggerType,
-            Pawn relatedPawn = null,
-            string incidentDefName = null)
-        {
-            if (tracker == null || GlobalNovelAuthoringStore.ReactionRules.Count == 0) return;
-
-            int today = GenDate.DaysPassed;
-            string pawnStory = relatedPawn != null ? tracker.FindStoryDef(relatedPawn)?.defName : null;
-            float alignment = relatedPawn != null ? tracker.GetAlignment(relatedPawn) : 0f;
-
-            foreach (NovelEventReactionRule rule in GlobalNovelAuthoringStore.ReactionRules)
-            {
-                if (!MatchesReactionRule(rule, triggerType, incidentDefName, today, pawnStory, alignment))
-                    continue;
-
-                rule.lastTriggeredDay = today;
-                string speaker = rule.speakerName.NullOrEmpty() ? (relatedPawn?.LabelShort ?? "System") : rule.speakerName;
-                LookTargets targets = relatedPawn != null
-                    ? new LookTargets(relatedPawn)
-                    : (Find.CurrentMap != null ? new LookTargets(Find.CurrentMap.Center, Find.CurrentMap) : LookTargets.Invalid);
-
-                Messages.Message($"[{speaker}] {rule.lineText}", targets, MessageTypeDefOf.NeutralEvent, false);
-                tracker.RecordHistoryEntry(relatedPawn, speaker, rule.lineText);
-            }
-        }
-
-        public static void FireIncidentAtTarget(Pawn target, string incidentDefName)
-        {
-            if (incidentDefName.NullOrEmpty()) return;
-
-            IncidentDef incidentDef = DefDatabase<IncidentDef>.GetNamedSilentFail(incidentDefName);
-            if (incidentDef == null)
-            {
-                Log.Error($"[RimNovelFramework] IncidentDef '{incidentDefName}' not found.");
-                return;
-            }
-
-            IIncidentTarget incidentTarget = target?.MapHeld ?? (IIncidentTarget)Find.CurrentMap ?? Find.World;
-            if (incidentTarget == null)
-            {
-                Log.Error($"[RimNovelFramework] No valid IIncidentTarget found to fire incident '{incidentDefName}'.");
-                return;
-            }
-
-            IncidentParms parms = StorytellerUtility.DefaultParmsNow(incidentDef.category, incidentTarget);
-            if (!incidentDef.Worker.TryExecute(parms))
-                Log.Warning($"[RimNovelFramework] Incident '{incidentDefName}' TryExecute returned false.");
-        }
-
-        private static bool MatchesReactionRule(
-            NovelEventReactionRule rule,
-            NovelReactionTriggerType triggerType,
-            string incidentDefName,
-            int today,
-            string pawnStory,
-            float alignment)
-        {
-            if (rule == null || !rule.enabled || rule.lineText.NullOrEmpty() || rule.triggerType != triggerType)
-                return false;
-
-            if (triggerType == NovelReactionTriggerType.OnIncidentFired &&
-                !rule.incidentDefNameFilter.NullOrEmpty() &&
-                !string.Equals(rule.incidentDefNameFilter, incidentDefName, StringComparison.OrdinalIgnoreCase))
-                return false;
-
-            if (today - rule.lastTriggeredDay < Mathf.Max(0, rule.cooldownDays))
-                return false;
-
-            string expectedStory = !rule.requiredStoryDefName.NullOrEmpty() ? rule.requiredStoryDefName : rule.storyDefName;
-            if (!expectedStory.NullOrEmpty() && (pawnStory.NullOrEmpty() || expectedStory != pawnStory))
-                return false;
-
-            return rule.conditionType switch
-            {
-                NovelReactionConditionType.None => true,
-                NovelReactionConditionType.AlignmentAbove => alignment > rule.conditionThresholdA,
-                NovelReactionConditionType.AlignmentBelow => alignment < rule.conditionThresholdA,
-                NovelReactionConditionType.AlignmentBetween => alignment >= rule.conditionThresholdA && alignment <= rule.conditionThresholdB,
-                NovelReactionConditionType.StoryDefEquals => !rule.requiredStoryDefName.NullOrEmpty() && pawnStory == rule.requiredStoryDefName,
-                _ => true
-            };
         }
     }
 }

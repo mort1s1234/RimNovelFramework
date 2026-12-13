@@ -27,6 +27,7 @@ namespace RimNovelFramework
         private const float DefaultCharsPerSecond = 33f;
         private const float AutoAdvanceDelaySeconds = 1.0f;
 
+        // --- Context & Initial Snapshots ---
         private readonly Pawn initiator;
         private readonly Pawn target;
         private readonly WorldComponent_NovelTracker tracker;
@@ -34,26 +35,23 @@ namespace RimNovelFramework
         private readonly string initialStoredFixedName;
         private readonly NovelPortraitOverrideSet initialStoredPortraitSet;
 
+        // --- Navigation & History ---
         private readonly Stack<NavigationFrame> navigationStack = new Stack<NavigationFrame>();
         private readonly List<NovelHistoryEntry> sessionHistory = new List<NovelHistoryEntry>();
+        private NovelDialogueDef activeQuestEntryNodeDef;
 
+        // --- Active Line & Playback ---
+        private readonly TypewriterVoiceController playback = new TypewriterVoiceController("RimNovel_VoicePlayer");
         private NovelDialogueDef currentDef;
         private List<NovelDialogueLine> activeLines = new List<NovelDialogueLine>();
         private int currentLineIndex;
         private float lineStartRealtime;
         private float lineCompletedRealtime;
 
-        private bool typewriterCompleted;
+        // --- UI & Mode Flags ---
         private bool skipModeEnabled;
-        private bool autoAdvanceEnabled;
-
-        // --- Voice Playback State ---
-        private GameObject voiceAudioObject;
-        private AudioSource voiceAudioSource;
-        private bool wasVoicePlayingLastFrame;
-
-        // --- Session State ---
-        private NovelDialogueDef activeQuestEntryNodeDef;
+        private bool autoModeEnabled;
+        private bool showingOptions;
         private bool pendingCasualCooldownOnFinish;
         private bool worldStateDirty;
         private bool completedNormally;
@@ -61,14 +59,24 @@ namespace RimNovelFramework
         protected bool hasOverriddenFixedNameInWindow;
         protected bool hasOverriddenPortraitSetInWindow;
 
+        // --- Scroll & Greeting Cache ---
         private Vector2 dialogueScrollPos;
         private Vector2 optionsScrollPos;
         private string cachedGreeting;
         private string lastGreetingText;
 
-        private bool HasMoreLines => activeLines != null && activeLines.Count > 0 && currentLineIndex < activeLines.Count - 1;
+        private NovelDialogueLine CurrentLine =>
+            (activeLines != null && activeLines.Count > 0)
+                ? activeLines[Mathf.Clamp(currentLineIndex, 0, activeLines.Count - 1)]
+                : null;
+
+        private bool HasMoreLines =>
+            activeLines != null && activeLines.Count > 0 && currentLineIndex < activeLines.Count - 1;
+
         public override Vector2 InitialSize => new Vector2(UI.screenWidth, UI.screenHeight);
         protected override float Margin => 0f;
+
+        // --- Constructor & Window Lifecycle ---
 
         public Window_NovelDialogue(Pawn initiator, Pawn target, NovelDialogueDef startDef)
         {
@@ -82,9 +90,10 @@ namespace RimNovelFramework
 
             if (startDef?.nodeKind is QuestEntryNode) activeQuestEntryNodeDef = startDef;
 
-            EnsureVoiceAudioSource();
             tracker?.RefreshQuestEvaluations();
-            UpdateGreetingCache();
+            cachedGreeting = ApplyContextPlaceholders(
+                NovelGreetingResolver.PickGreeting(tracker?.FindStoryDef(target, currentDef)?.defName, tracker?.GetAlignment(target) ?? 0f, ref lastGreetingText),
+                null);
             RebuildActiveLines(resetIndex: true, recordHistory: true);
 
             forcePause = true;
@@ -98,38 +107,8 @@ namespace RimNovelFramework
             HideOtherUiOnOpen();
         }
 
-        private void HideOtherUiOnOpen()
-        {
-            Find.MainTabsRoot?.EscapeCurrentTab(playSound: false);
-            if (Find.WindowStack?.Windows == null) return;
-            foreach (Window w in Find.WindowStack.Windows
-                .Where(w => w != null && w != this && w is not EditWindow_Log
-                    && w.GetType().Name.IndexOf("Letter", StringComparison.OrdinalIgnoreCase) < 0)
-                .ToList())
-                Find.WindowStack.TryRemove(w, doCloseSound: false);
-        }
-
-        // --- Window Lifecycle & Main Render ---
-
         protected override void SetInitialSizeAndPosition() =>
             windowRect = new Rect(0f, 0f, UI.screenWidth, UI.screenHeight);
-
-        public override void PreClose()
-        {
-            isClosing = true;
-            DestroyVoiceAudioObject();
-
-            if (!completedNormally && tracker != null)
-            {
-                tracker.TrimHistoryToCount(initialTrackerHistoryCount);
-                sessionHistory.Clear();
-                tracker.SetOverrideFixedName(target, initialStoredFixedName);
-                tracker.SetOverridePortrait(target, initialStoredPortraitSet);
-                hasOverriddenFixedNameInWindow = false;
-                hasOverriddenPortraitSetInWindow = false;
-            }
-            base.PreClose();
-        }
 
         public override void DoWindowContents(Rect inRect)
         {
@@ -145,82 +124,62 @@ namespace RimNovelFramework
             float boxHeight = Mathf.Clamp(inRect.height * 0.27f, 220f, 300f);
             Rect boxRect = new Rect(inRect.x + (inRect.width - boxWidth) * 0.5f, inRect.yMax - boxHeight - 44f, boxWidth, boxHeight);
 
-            NovelDialogueLine line = GetCurrentLine();
+            NovelDialogueLine line = CurrentLine;
             AlignmentTier tier = tracker.GetAlignmentTier(target);
             float alignment = tracker.GetAlignment(target);
-            string speaker = ResolveActiveSpeakerName(line);
+            string speaker = ResolveSpeakerName(line);
             string fullText = ResolveLineText(line);
 
-            DrawPortrait(inRect, boxRect, ResolveActivePortrait(story, line, tier), line);
+            if (playback.Update(fullText))
+                lineCompletedRealtime = Time.realtimeSinceStartup;
+
+            DrawPortrait(inRect, boxRect, ResolvePortrait(story, line, tier), line);
             DrawDialogueFrame(boxRect);
             DrawNameBoxAndAlignment(boxRect, speaker, alignment, tier);
-            DrawTextBoxAndOptions(boxRect, fullText, GetTypewriterVisibleText(fullText), alignment, speaker, line);
+            DrawTextBoxAndOptions(boxRect, fullText, playback.GetVisibleText(fullText), alignment, speaker, line);
             DrawClickToContinueIndicator(boxRect);
+        }
+
+        public override void PreClose()
+        {
+            isClosing = true;
+            playback.Dispose();
+
+            if (!completedNormally && tracker != null)
+            {
+                tracker.TrimHistoryToCount(initialTrackerHistoryCount);
+                sessionHistory.Clear();
+                tracker.SetOverrideFixedName(target, initialStoredFixedName);
+                tracker.SetOverridePortrait(target, initialStoredPortraitSet);
+                hasOverriddenFixedNameInWindow = false;
+                hasOverriddenPortraitSetInWindow = false;
+            }
+            base.PreClose();
+        }
+
+        private void HideOtherUiOnOpen()
+        {
+            Find.MainTabsRoot?.EscapeCurrentTab(playSound: false);
+            if (Find.WindowStack?.Windows == null) return;
+            foreach (Window w in Find.WindowStack.Windows
+                .Where(w => w != null && w != this && w is not EditWindow_Log
+                    && w.GetType().Name.IndexOf("Letter", StringComparison.OrdinalIgnoreCase) < 0)
+                .ToList())
+                Find.WindowStack.TryRemove(w, doCloseSound: false);
         }
 
         private void BeginClose(bool finishedNormally)
         {
             completedNormally = finishedNormally;
             isClosing = true;
-            StopVoicePlayback();
+            playback.Stop();
             if (worldStateDirty || finishedNormally) tracker?.RefreshQuestEvaluations();
             Close(false);
         }
 
-        // --- Voice Playback ---
-
-        private void EnsureVoiceAudioSource()
-        {
-            if (voiceAudioSource != null) return;
-            voiceAudioObject = new GameObject("RimNovel_VoicePlayer") { hideFlags = HideFlags.HideAndDontSave };
-            voiceAudioSource = voiceAudioObject.AddComponent<AudioSource>();
-            voiceAudioSource.playOnAwake = false;
-            voiceAudioSource.loop = false;
-            voiceAudioSource.spatialBlend = 0f;
-        }
-
-        private void PlayVoiceForLine(NovelDialogueLine line)
-        {
-            StopVoicePlayback();
-            if (line == null || line.voiceClipPath.NullOrEmpty()) return;
-
-            EnsureVoiceAudioSource();
-            voiceAudioSource.clip = ContentFinder<AudioClip>.Get(line.voiceClipPath, false);
-            if (voiceAudioSource.clip == null)
-            {
-                Log.Warning($"[RimNovelFramework] Voice AudioClip not found at path '{line.voiceClipPath}'.");
-                return;
-            }
-            voiceAudioSource.Play();
-            wasVoicePlayingLastFrame = true;
-        }
-
-        private void StopVoicePlayback()
-        {
-            wasVoicePlayingLastFrame = false;
-            if (voiceAudioSource == null) return;
-            if (voiceAudioSource.isPlaying) voiceAudioSource.Stop();
-            voiceAudioSource.clip = null;
-        }
-
-        private void DestroyVoiceAudioObject()
-        {
-            StopVoicePlayback();
-            if (voiceAudioObject == null) return;
-            UnityEngine.Object.Destroy(voiceAudioObject);
-            voiceAudioObject = null;
-            voiceAudioSource = null;
-        }
-
-        private bool IsVoicePlaying() => voiceAudioSource != null && voiceAudioSource.clip != null && voiceAudioSource.isPlaying;
-
-        private bool IsOptionRevealReady() =>
-            typewriterCompleted && !IsVoicePlaying() && !HasMoreLines
-            && Time.realtimeSinceStartup - lineCompletedRealtime >= AutoAdvanceDelaySeconds;
-
         // --- Visual & Layout Drawing ---
 
-        private Texture2D ResolveActivePortrait(NovelStoryDef story, NovelDialogueLine line, AlignmentTier tier)
+        private Texture2D ResolvePortrait(NovelStoryDef story, NovelDialogueLine line, AlignmentTier tier)
         {
             if (line?.hidePortrait == true) return null;
             string specificPath = tier switch
@@ -229,20 +188,18 @@ namespace RimNovelFramework
                 AlignmentTier.High  => line?.highAlignmentPortraitPath,
                 _                   => line?.portraitPath
             };
-            return LoadTextureOrNull(specificPath)
-                ?? LoadTextureOrNull(tracker?.ResolveDefaultPortraitPath(target, tier, currentDef))
+            return DialogueAssets.LoadTextureOrNull(specificPath)
+                ?? DialogueAssets.LoadTextureOrNull(tracker?.ResolveDefaultPortraitPath(target, tier, currentDef))
                 ?? line?.GetPortrait(tier)
-                ?? story?.GetDefaultPortrait();
+                ?? story?.GetPortrait();
         }
-
-        private static Texture2D LoadTextureOrNull(string path) =>
-            path.NullOrEmpty() ? null : ContentFinder<Texture2D>.Get(path, false);
 
         private void DrawPortrait(Rect inRect, Rect dialogueBoxRect, Texture2D activePortrait, NovelDialogueLine line)
         {
             if (line?.hidePortrait == true || activePortrait == null) return;
+            Texture2D portraitTex = DialogueAssets.GetBottomFadedPortrait(activePortrait, 0.10f) ?? activePortrait;
             float height = inRect.height * 0.72f;
-            float width = height * (activePortrait.height > 0f ? (float)activePortrait.width / activePortrait.height : 1f);
+            float width = height * (portraitTex.height > 0f ? (float)portraitTex.width / portraitTex.height : 1f);
             Rect portraitRect = new Rect(inRect.x + (inRect.width - width) * 0.5f, dialogueBoxRect.y - height + 140f, width, height);
 
             if (line != null && line.portraitShakeIntensity > 0f)
@@ -255,7 +212,7 @@ namespace RimNovelFramework
                     portraitRect.y += (Mathf.PerlinNoise(elapsed * 28f, 7.91f) * 2f - 1f) * amp;
                 }
             }
-            GUI.DrawTexture(portraitRect, activePortrait, ScaleMode.ScaleToFit);
+            GUI.DrawTexture(portraitRect, portraitTex, ScaleMode.ScaleToFit);
         }
 
         private static void DrawDialogueFrame(Rect rect)
@@ -268,7 +225,7 @@ namespace RimNovelFramework
             GUI.color = prevColor;
         }
 
-        private void DrawNameBoxAndAlignment(Rect dialogueBoxRect, string activeSpeakerName, float currentAlignment, AlignmentTier currentTier)
+        private void DrawNameBoxAndAlignment(Rect dialogueBoxRect, string speakerName, float alignment, AlignmentTier tier)
         {
             Widgets.DrawBoxSolid(new Rect(dialogueBoxRect.x, dialogueBoxRect.y, dialogueBoxRect.width, 5f), DialogueAssets.TopAccentColor);
 
@@ -278,10 +235,10 @@ namespace RimNovelFramework
             Color prevColor = GUI.color;
 
             string alignLabel = tracker.GetStoryAlignmentLabel(target, currentDef);
-            string tierLabel = tracker.GetStoryAlignmentTierLabel(target, currentTier, currentDef);
+            string tierLabel = tracker.GetStoryAlignmentTierLabel(target, tier, currentDef);
             string badgeText = "RimNovel.UI_AlignmentLabeled".CanTranslate()
-                ? "RimNovel.UI_AlignmentLabeled".Translate(alignLabel, currentAlignment.ToString("F0"), tierLabel).ToString()
-                : $"{alignLabel}: {currentAlignment:F0} ({tierLabel})";
+                ? "RimNovel.UI_AlignmentLabeled".Translate(alignLabel, alignment.ToString("F0"), tierLabel).ToString()
+                : $"{alignLabel}: {alignment:F0} ({tierLabel})";
 
             Text.Font = GameFont.Small;
             Text.WordWrap = false;
@@ -289,7 +246,7 @@ namespace RimNovelFramework
             Rect alignmentRect = new Rect(dialogueBoxRect.xMax - alignmentWidth, dialogueBoxRect.y - 30f, alignmentWidth, 24f);
 
             Text.Font = GameFont.Medium;
-            string safeSpeaker = activeSpeakerName ?? string.Empty;
+            string safeSpeaker = speakerName ?? string.Empty;
             float nameBoxWidth = Mathf.Clamp(
                 AutoSizedWidgets.MeasureWidth(safeSpeaker, isInlineLabel: true, maxWidth: float.MaxValue, font: GameFont.Medium) + 63f,
                 250f,
@@ -307,13 +264,7 @@ namespace RimNovelFramework
 
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleRight;
-            GUI.color = currentTier switch
-            {
-                AlignmentTier.Low   => ColorLibrary.RedReadable,
-                AlignmentTier.Mid   => new Color(0f, 0.75f, 1f),
-                AlignmentTier.High  => Color.green,
-                _                   => Color.white
-            };
+            GUI.color = DialogueAssets.GetAlignmentTierColor(tier);
             AutoSizedWidgets.LabelWithWidth(new Vector2(alignmentRect.x, alignmentRect.y), badgeText, alignmentRect.width, height: alignmentRect.height, font: GameFont.Small);
 
             GUI.color = prevColor;
@@ -322,51 +273,54 @@ namespace RimNovelFramework
             Text.Font = prevFont;
         }
 
-        private void DrawTextBoxAndOptions(Rect dialogueBoxRect, string fullFormattedText, string visibleText, float currentAlignment, string activeSpeakerName, NovelDialogueLine currentLine)
+        private void DrawTextBoxAndOptions(Rect dialogueBoxRect, string fullText, string visibleText, float alignment, string speakerName, NovelDialogueLine line)
         {
-            const float innerTopPad = 30f, innerBottomPad = 14f, sidePad = 28f, columnGap = 24f, footerHeight = 32f;
+            const float innerTopPad = 30f, innerBottomPad = 14f, sidePad = 28f, footerHeight = 32f;
             float contentTop = dialogueBoxRect.y + innerTopPad;
             float contentHeight = dialogueBoxRect.height - innerTopPad - innerBottomPad;
             float usableWidth = dialogueBoxRect.width - sidePad * 2f;
 
-            UpdateAutoAdvance();
+            List<NovelDialogueOption> options = BuildActiveOptionsForCurrentNode();
+            UpdateAutoAdvance(options.Count > 0);
             if (isClosing) return;
 
-            bool showSplit = IsOptionRevealReady();
-            float leftWidth = showSplit ? usableWidth * 0.56f : usableWidth;
-            Rect leftCol = new Rect(dialogueBoxRect.x + sidePad, contentTop, leftWidth, contentHeight);
-            Rect rightCol = new Rect(leftCol.xMax + columnGap, contentTop, showSplit ? usableWidth - leftWidth - columnGap : 0f, contentHeight);
+            Rect contentRect = new Rect(dialogueBoxRect.x + sidePad, contentTop, usableWidth, contentHeight);
+            Rect mainAreaRect = new Rect(contentRect.x, contentRect.y, contentRect.width, Mathf.Max(40f, contentRect.height - footerHeight - 8f));
 
-            if (showSplit)
-                Widgets.DrawBoxSolid(new Rect(leftCol.xMax + columnGap * 0.5f, contentTop + 4f, 1f, contentHeight - 8f), DialogueAssets.DividerLineColor);
-
-            Rect textOutRect = new Rect(leftCol.x, leftCol.y, leftCol.width, Mathf.Max(40f, leftCol.height - footerHeight - 8f));
-            DrawScrollableTextbox(textOutRect, fullFormattedText, visibleText);
-
-            if (Widgets.ButtonInvisible(textOutRect))
+            if (showingOptions && options.Count > 0)
             {
-                if (!typewriterCompleted) { MarkTypewriterCompleted(); return; }
-                if (HasMoreLines) { AdvanceToNextLine(); return; }
-            }
-
-            DrawFooterControls(leftCol.x, leftCol.yMax - footerHeight, footerHeight, activeSpeakerName, currentLine);
-            if (isClosing || !showSplit) return;
-
-            List<NovelDialogueOption> options = BuildActiveOptionsForCurrentNode();
-            Text.Font = GameFont.Small;
-            if (options.NullOrEmpty())
-            {
-                if (DrawActionButton(new Rect(rightCol.x, rightCol.y, rightCol.width, 42f), "RimNovel.UI_EndDialogue".Translate()))
-                {
-                    if (pendingCasualCooldownOnFinish) { tracker?.RecordCasualChat(target); pendingCasualCooldownOnFinish = false; }
-                    BeginClose(true);
-                }
+                Text.Font = GameFont.Small;
+                DrawScrollableOptionRows(mainAreaRect, options, alignment);
             }
             else
-                DrawScrollableOptionRows(rightCol, options, currentAlignment);
+            {
+                DrawScrollableTextbox(mainAreaRect, fullText, visibleText);
+
+                if (Widgets.ButtonInvisible(mainAreaRect))
+                {
+                    if (!playback.IsCompleted)
+                    {
+                        playback.CompleteNow();
+                        lineCompletedRealtime = Time.realtimeSinceStartup;
+                        return;
+                    }
+                    if (HasMoreLines) { AdvanceToNextLine(); return; }
+                    if (playback.IsVoicePlaying) return;
+                    if (options.Count > 0)
+                    {
+                        showingOptions = true;
+                        optionsScrollPos = Vector2.zero;
+                        return;
+                    }
+                    if (pendingCasualCooldownOnFinish) { tracker?.RecordCasualChat(target); pendingCasualCooldownOnFinish = false; }
+                    BeginClose(true);
+                    return;
+                }
+            }
+            DrawFooterControls(contentRect.x, contentRect.yMax - footerHeight, footerHeight, speakerName, line);
         }
 
-        private void DrawScrollableTextbox(Rect scrollOutRect, string fullLayoutText, string visibleText)
+        private void DrawScrollableTextbox(Rect scrollOutRect, string fullText, string visibleText)
         {
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
@@ -374,7 +328,7 @@ namespace RimNovelFramework
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
 
-            string layoutRef = fullLayoutText ?? string.Empty;
+            string layoutRef = fullText ?? string.Empty;
             float shrunkW = Mathf.Max(40f, scrollOutRect.width - 20f);
             float innerWidth = Text.CalcHeight(layoutRef, shrunkW) > scrollOutRect.height ? shrunkW : scrollOutRect.width;
             float contentHeight = Mathf.Max(scrollOutRect.height, Text.CalcHeight(layoutRef, innerWidth));
@@ -387,56 +341,20 @@ namespace RimNovelFramework
             Text.Anchor = prevAnchor;
         }
 
-        private static string TranslateOrFallback(string key, string fallback) =>
-            key.CanTranslate() ? key.Translate().ToString() : fallback;
-
-        private void DrawFooterControls(float startX, float footerY, float height, string activeSpeakerName, NovelDialogueLine currentLine)
-        {
-            Text.Font = GameFont.Small;
-            float curX = startX;
-
-            bool DrawFooterBtn(string label, bool active = false)
-            {
-                Rect btnRect = new Rect(curX, footerY, AutoSizedWidgets.MeasureWidth(label, minWidth: 100f, font: GameFont.Small), height);
-                curX = btnRect.xMax + 10f;
-                return DrawActionButton(btnRect, label, active);
-            }
-
-            if (DrawFooterBtn(TranslateOrFallback("RimNovel.UI_Backlog", "Backlog")))
-            {
-                bool useStoryName = currentLine != null && !currentLine.fixedName.NullOrEmpty();
-                Find.WindowStack.Add(new Window_NovelBacklog(
-                    tracker.GetHistoryEntries(target),
-                    target,
-                    useStoryName ? tracker.GetStoryTargetDisplayName(target, currentDef) : activeSpeakerName));
-            }
-
-            if (DrawFooterBtn(TranslateOrFallback("RimNovel.UI_Skip", "Skip"), skipModeEnabled))
-            {
-                skipModeEnabled = !skipModeEnabled;
-                if (skipModeEnabled) MarkTypewriterCompleted();
-            }
-
-            if (DrawFooterBtn(TranslateOrFallback("RimNovel.UI_Auto", "Auto"), autoAdvanceEnabled))
-            {
-                autoAdvanceEnabled = !autoAdvanceEnabled;
-                if (autoAdvanceEnabled && typewriterCompleted && !IsVoicePlaying())
-                    lineCompletedRealtime = Time.realtimeSinceStartup;
-            }
-
-            if (DrawFooterBtn("CloseButton".Translate().ToString()))
-                BeginClose(false);
-        }
-
-        private void DrawScrollableOptionRows(Rect listOutRect, List<NovelDialogueOption> allOptions, float currentAlignment)
+        private void DrawScrollableOptionRows(Rect listOutRect, List<NovelDialogueOption> options, float alignment)
         {
             const float minCardH = 42f, cardPadV = 14f, cardGap = 7f, padH = 14f, iconSize = 24f, iconGap = 12f, scrollPad = 20f;
 
+            string GetOptionLabel(NovelDialogueOption o) =>
+                o == null || o.textKey.NullOrEmpty()
+                    ? "RimNovel.UI_Continue".Translate().ToString()
+                    : (o.textKey.CanTranslate() ? o.textKey.Translate().ToString() : o.textKey);
+
             float estWidth = Mathf.Max(120f, listOutRect.width - scrollPad);
-            float estTotalH = allOptions.Sum(opt =>
+            float estTotalH = options.Sum(opt =>
             {
                 float textW = Mathf.Max(40f, estWidth - padH * 2f - (opt.GetIcon() != null ? iconSize + iconGap : 0f));
-                return Mathf.Max(minCardH, Text.CalcHeight(ResolveOptionLabel(opt), textW) + cardPadV) + cardGap;
+                return Mathf.Max(minCardH, Text.CalcHeight(GetOptionLabel(opt), textW) + cardPadV) + cardGap;
             });
 
             float innerWidth = estTotalH > listOutRect.height ? listOutRect.width - scrollPad : listOutRect.width;
@@ -446,11 +364,11 @@ namespace RimNovelFramework
             TextAnchor prevAnchor = Text.Anchor;
             Text.Anchor = TextAnchor.MiddleLeft;
 
-            for (int i = 0; i < allOptions.Count; i++)
+            for (int i = 0; i < options.Count; i++)
             {
-                NovelDialogueOption opt = allOptions[i];
-                bool available = IsOptionAvailable(opt, currentAlignment);
-                string label = ResolveOptionLabel(opt);
+                NovelDialogueOption opt = options[i];
+                bool available = IsOptionAvailable(opt, alignment);
+                string label = GetOptionLabel(opt);
                 Texture2D icon = opt.GetIcon();
 
                 float textW = Mathf.Max(40f, innerWidth - padH * 2f - (icon != null ? iconSize + iconGap : 0f));
@@ -459,11 +377,7 @@ namespace RimNovelFramework
 
                 Rect cardRect = new Rect(0f, curY, innerWidth, cardH);
                 bool hovered = available && Mouse.IsOver(cardRect);
-                (Color bgColor, Color borderColor, Color textColor) = !available
-                    ? (DialogueAssets.DisabledCardBgColor, DialogueAssets.DisabledCardBorderColor, DialogueAssets.DisabledTextColor)
-                    : (hovered ? DialogueAssets.OptionHoverColor : DialogueAssets.OptionCardBgColor,
-                       hovered ? DialogueAssets.OptionHoverBorderColor : DialogueAssets.OptionCardBorderColor,
-                       opt.action is BackAction ? DialogueAssets.BackOptionTextColor : Color.white);
+                (Color bgColor, Color borderColor, Color textColor) = DialogueAssets.GetOptionCardStyle(opt.action, available, hovered);
                 Widgets.DrawBoxSolidWithOutline(cardRect, bgColor, borderColor, 1);
 
                 float drawnH = Mathf.Max(22f, textH);
@@ -485,36 +399,56 @@ namespace RimNovelFramework
             Widgets.EndScrollView();
         }
 
-        private bool IsOptionAvailable(NovelDialogueOption opt, float currentAlignment) =>
-            opt.alignmentRange.Includes(currentAlignment)
-            && (opt.requiredDialogueFlag.NullOrEmpty() || tracker.HasDialogueFlag(target, opt.requiredDialogueFlag))
-            && (opt.forbiddenDialogueFlag.NullOrEmpty() || !tracker.HasDialogueFlag(target, opt.forbiddenDialogueFlag));
-
-        private static bool DrawActionButton(Rect rect, string label, bool active = false)
+        private void DrawFooterControls(float startX, float footerY, float height, string speakerName, NovelDialogueLine line)
         {
-            bool hovered = Mouse.IsOver(rect);
-            Color bg = active
-                ? (hovered ? DialogueAssets.OptionHoverColor : new Color(0.20f, 0.36f, 0.52f, 0.95f))
-                : (hovered ? DialogueAssets.OptionHoverColor : DialogueAssets.OptionCardBgColor);
-            Widgets.DrawBoxSolid(rect, bg);
+            Text.Font = GameFont.Small;
+            float curX = startX;
 
-            Color prevColor = GUI.color;
-            TextAnchor prevAnchor = Text.Anchor;
-            GUI.color = (active || hovered) ? DialogueAssets.OptionHoverBorderColor : DialogueAssets.NameBoxBorderColor;
-            Widgets.DrawBox(rect, thickness: 1);
+            string backlogLabel = "RimNovel.UI_Backlog".CanTranslate() ? "RimNovel.UI_Backlog".Translate().ToString() : "Backlog";
+            Rect backlogRect = new Rect(curX, footerY, AutoSizedWidgets.MeasureWidth(backlogLabel, minWidth: 100f, font: GameFont.Small), height);
+            curX = backlogRect.xMax + 10f;
+            if (DialogueAssets.DrawActionButton(backlogRect, backlogLabel))
+            {
+                bool useStoryName = line != null && !line.fixedName.NullOrEmpty();
+                Find.WindowStack.Add(new Window_NovelBacklog(
+                    tracker.GetHistoryEntries(target),
+                    target,
+                    useStoryName ? tracker.GetStoryTargetDisplayName(target, currentDef) : speakerName));
+            }
 
-            GUI.color = active ? new Color(0.75f, 0.95f, 1f) : Color.white;
-            Text.Anchor = TextAnchor.MiddleCenter;
-            AutoSizedWidgets.LabelWithWidth(new Vector2(rect.x, rect.y), label, rect.width, height: rect.height, font: GameFont.Small);
+            string skipLabel = "RimNovel.UI_Skip".CanTranslate() ? "RimNovel.UI_Skip".Translate().ToString() : "Skip";
+            Rect skipRect = new Rect(curX, footerY, AutoSizedWidgets.MeasureWidth(skipLabel, minWidth: 100f, font: GameFont.Small), height);
+            curX = skipRect.xMax + 10f;
+            if (DialogueAssets.DrawActionButton(skipRect, skipLabel, skipModeEnabled))
+            {
+                skipModeEnabled = !skipModeEnabled;
+                if (skipModeEnabled && !playback.IsCompleted)
+                {
+                    playback.CompleteNow();
+                    lineCompletedRealtime = Time.realtimeSinceStartup;
+                }
+            }
 
-            Text.Anchor = prevAnchor;
-            GUI.color = prevColor;
-            return Widgets.ButtonInvisible(rect);
+            string autoLabel = "RimNovel.UI_Auto".CanTranslate() ? "RimNovel.UI_Auto".Translate().ToString() : "Auto";
+            Rect autoRect = new Rect(curX, footerY, AutoSizedWidgets.MeasureWidth(autoLabel, minWidth: 100f, font: GameFont.Small), height);
+            curX = autoRect.xMax + 10f;
+            if (DialogueAssets.DrawActionButton(autoRect, autoLabel, autoModeEnabled))
+            {
+                autoModeEnabled = !autoModeEnabled;
+                if (autoModeEnabled && playback.IsCompleted && !playback.IsVoicePlaying)
+                    lineCompletedRealtime = Time.realtimeSinceStartup;
+            }
+
+            string closeLabel = "CloseButton".Translate().ToString();
+            Rect closeRect = new Rect(curX, footerY, AutoSizedWidgets.MeasureWidth(closeLabel, minWidth: 100f, font: GameFont.Small), height);
+            if (DialogueAssets.DrawActionButton(closeRect, closeLabel))
+                BeginClose(false);
         }
 
         private void DrawClickToContinueIndicator(Rect dialogueBoxRect)
         {
-            if (!typewriterCompleted || isClosing || !HasMoreLines) return;
+            if (!playback.IsCompleted || isClosing || showingOptions) return;
+            if (!HasMoreLines && playback.IsVoicePlaying) return;
 
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
@@ -537,7 +471,7 @@ namespace RimNovelFramework
             Text.Font = prevFont;
         }
 
-        // --- Line Progression & Override Persistence ---
+        // --- Line Progression & Auto-Advance ---
 
         private void RebuildActiveLines(bool resetIndex, bool recordHistory)
         {
@@ -548,100 +482,38 @@ namespace RimNovelFramework
 
         private void ActivateCurrentLineState(bool recordHistory)
         {
+            showingOptions = false;
             ApplyCurrentLineGlobalOverrides();
-            NovelDialogueLine line = GetCurrentLine();
-            ResetTypewriterForCurrentLine(ResolveLineText(line));
-            PlayVoiceForLine(line);
+            NovelDialogueLine line = CurrentLine;
+            string fullText = ResolveLineText(line);
+
+            float now = Time.realtimeSinceStartup;
+            lineStartRealtime = now;
+            playback.Begin(fullText, line?.voiceClipPath, DefaultCharsPerSecond);
+            if (skipModeEnabled) playback.CompleteNow();
+            lineCompletedRealtime = playback.IsCompleted ? now : 0f;
+
             if (recordHistory) RecordCurrentLineHistory(line);
         }
-
-        private void ApplyCurrentLineGlobalOverrides()
-        {
-            NovelDialogueLine line = GetCurrentLine();
-            if (line == null || tracker == null) return;
-
-            bool nameOverridden = line.overrideFixedName && !line.fixedName.NullOrEmpty();
-            if (nameOverridden)
-            {
-                tracker.SetOverrideFixedName(target, line.fixedName);
-                hasOverriddenFixedNameInWindow = true;
-                worldStateDirty = true;
-            }
-
-            bool portraitOverridden = line.overridePortraitPath
-                && (!line.portraitPath.NullOrEmpty() || !line.lowAlignmentPortraitPath.NullOrEmpty() || !line.highAlignmentPortraitPath.NullOrEmpty());
-            if (portraitOverridden)
-            {
-                NovelPortraitOverrideSet nextSet = tracker.GetOverridePortrait(target) ?? new NovelPortraitOverrideSet();
-                if (!line.portraitPath.NullOrEmpty()) nextSet.defaultPortraitPath = line.portraitPath;
-                if (!line.lowAlignmentPortraitPath.NullOrEmpty()) nextSet.lowAlignmentPortraitPath = line.lowAlignmentPortraitPath;
-                if (!line.highAlignmentPortraitPath.NullOrEmpty()) nextSet.highAlignmentPortraitPath = line.highAlignmentPortraitPath;
-                tracker.SetOverridePortrait(target, nextSet);
-                hasOverriddenPortraitSetInWindow = true;
-                worldStateDirty = true;
-            }
-
-            if ((nameOverridden || portraitOverridden) && navigationStack.Count > 0)
-            {
-                NavigationFrame top = navigationStack.Pop();
-                if (nameOverridden) top.fixedNameOverriddenSinceEntry = true;
-                if (portraitOverridden) top.portraitSetOverriddenSinceEntry = true;
-                navigationStack.Push(top);
-            }
-        }
-
-        private NovelDialogueLine GetCurrentLine() =>
-            (activeLines == null || activeLines.Count == 0) ? null : activeLines[Mathf.Clamp(currentLineIndex, 0, activeLines.Count - 1)];
 
         private void AdvanceToNextLine()
         {
             if (!HasMoreLines) return;
-            StopVoicePlayback();
             currentLineIndex++;
             dialogueScrollPos = Vector2.zero;
             ActivateCurrentLineState(recordHistory: true);
         }
 
-        // --- Typewriter & Auto-Advance ---
-
-        private void ResetTypewriterForCurrentLine(string fullText)
+        private void UpdateAutoAdvance(bool hasOptions)
         {
-            float now = Time.realtimeSinceStartup;
-            lineStartRealtime = now;
-            typewriterCompleted = skipModeEnabled || string.IsNullOrEmpty(fullText);
-            lineCompletedRealtime = typewriterCompleted ? now : 0f;
+            if (!playback.IsCompleted || !autoModeEnabled || playback.IsVoicePlaying) return;
+            if (Time.realtimeSinceStartup - lineCompletedRealtime < AutoAdvanceDelaySeconds) return;
+
+            if (HasMoreLines) AdvanceToNextLine();
+            else if (!showingOptions && hasOptions) { showingOptions = true; optionsScrollPos = Vector2.zero; }
         }
 
-        private string GetTypewriterVisibleText(string fullText)
-        {
-            if (string.IsNullOrEmpty(fullText)) { MarkTypewriterCompleted(); return string.Empty; }
-            if (typewriterCompleted || skipModeEnabled) { MarkTypewriterCompleted(); return fullText; }
-
-            int visibleCount = Mathf.FloorToInt(Mathf.Max(0f, Time.realtimeSinceStartup - lineStartRealtime) * DefaultCharsPerSecond);
-            if (visibleCount >= fullText.Length) { MarkTypewriterCompleted(); return fullText; }
-            return fullText.Substring(0, visibleCount);
-        }
-
-        private void MarkTypewriterCompleted()
-        {
-            if (typewriterCompleted) return;
-            typewriterCompleted = true;
-            lineCompletedRealtime = Time.realtimeSinceStartup;
-        }
-
-        private void UpdateAutoAdvance()
-        {
-            bool playingNow = IsVoicePlaying();
-            if (wasVoicePlayingLastFrame && !playingNow && typewriterCompleted)
-                lineCompletedRealtime = Time.realtimeSinceStartup;
-            wasVoicePlayingLastFrame = playingNow;
-
-            if (typewriterCompleted && autoAdvanceEnabled && !playingNow && HasMoreLines
-                && Time.realtimeSinceStartup - lineCompletedRealtime >= AutoAdvanceDelaySeconds)
-                AdvanceToNextLine();
-        }
-
-        // --- Navigation, Side Effects & History ---
+        // --- Navigation, Options & Side Effects ---
 
         private List<NovelDialogueOption> BuildActiveOptionsForCurrentNode()
         {
@@ -663,11 +535,59 @@ namespace RimNovelFramework
             return list;
         }
 
-        private void HandleOptionSelected(NovelDialogueOption opt, string recordedOptionLabel)
+        private bool IsOptionAvailable(NovelDialogueOption opt, float alignment) =>
+            opt.alignmentRange.Includes(alignment)
+            && (opt.requiredDialogueFlag.NullOrEmpty() || tracker.HasDialogueFlag(target, opt.requiredDialogueFlag))
+            && (opt.forbiddenDialogueFlag.NullOrEmpty() || !tracker.HasDialogueFlag(target, opt.forbiddenDialogueFlag));
+
+        private void ResetViewAndPlayback()
         {
-            StopVoicePlayback();
+            playback.Stop();
             dialogueScrollPos = Vector2.zero;
             optionsScrollPos = Vector2.zero;
+        }
+
+        private void ApplyNodeState(NovelDialogueDef def, bool resetLinesIndex, bool recordHistory, int? restoreLineIndex = null, bool activateRestoredLine = false)
+        {
+            currentDef = def;
+            dialogueScrollPos = Vector2.zero;
+            optionsScrollPos = Vector2.zero;
+            cachedGreeting = ApplyContextPlaceholders(
+                NovelGreetingResolver.PickGreeting(tracker?.FindStoryDef(target, currentDef)?.defName, tracker?.GetAlignment(target) ?? 0f, ref lastGreetingText),
+                null);
+            RebuildActiveLines(resetIndex: resetLinesIndex, recordHistory: recordHistory);
+            if (restoreLineIndex.HasValue)
+            {
+                currentLineIndex = Mathf.Clamp(restoreLineIndex.Value, 0, Mathf.Max(0, activeLines.Count - 1));
+                if (activateRestoredLine) ActivateCurrentLineState(recordHistory: true);
+            }
+        }
+
+        private void NavigateTo(NovelDialogueDef nextDef, int? snapshotCount = null)
+        {
+            if (nextDef == null) return;
+            playback.Stop();
+            if (nextDef.nodeKind is QuestEntryNode) activeQuestEntryNodeDef = nextDef;
+
+            if (currentDef != null)
+            {
+                navigationStack.Push(new NavigationFrame
+                {
+                    dialogueDef = currentDef,
+                    lineIndexAtEntry = currentLineIndex,
+                    sessionHistoryCountAtEntry = snapshotCount ?? sessionHistory.Count,
+                    casualCooldownStateAtEntry = pendingCasualCooldownOnFinish,
+                    previousFixedNameAtEntry = tracker?.GetOverrideFixedName(target, currentDef, fallbackToStoryFixedName: false),
+                    previousPortraitSetAtEntry = tracker?.GetOverridePortrait(target)
+                });
+            }
+
+            ApplyNodeState(nextDef, resetLinesIndex: true, recordHistory: true);
+        }
+
+        private void HandleOptionSelected(NovelDialogueOption opt, string optionLabel)
+        {
+            ResetViewAndPlayback();
 
             if (opt.action is BackAction) { HandleBackOptionSelected(); return; }
 
@@ -675,8 +595,8 @@ namespace RimNovelFramework
             if (story == null) return;
 
             int historyIndexBeforeChoice = sessionHistory.Count;
-            NovelHistoryEntry choiceEntry = tracker.RecordChoiceEntry(target, initiator?.LabelShort, recordedOptionLabel);
-            if (choiceEntry != null && !sessionHistory.Contains(choiceEntry)) sessionHistory.Add(choiceEntry);
+            NovelHistoryEntry choiceEntry = tracker.RecordChoiceEntry(target, initiator?.LabelShort, optionLabel);
+            if (choiceEntry != null) sessionHistory.Add(choiceEntry);
 
             if (opt.action is StartTopicAction startTopicAction)
             {
@@ -717,61 +637,70 @@ namespace RimNovelFramework
 
         private void HandleBackOptionSelected()
         {
-            StopVoicePlayback();
-            dialogueScrollPos = Vector2.zero;
-            optionsScrollPos = Vector2.zero;
+            ResetViewAndPlayback();
 
             if (navigationStack.Count == 0) { BeginClose(true); return; }
 
             NavigationFrame prevFrame = navigationStack.Pop();
             RestoreSessionHistoryTo(Mathf.Max(0, prevFrame.sessionHistoryCountAtEntry - 1));
-            currentDef = prevFrame.dialogueDef;
             pendingCasualCooldownOnFinish = prevFrame.casualCooldownStateAtEntry;
 
             if (prevFrame.fixedNameOverriddenSinceEntry) tracker?.SetOverrideFixedName(target, prevFrame.previousFixedNameAtEntry);
             if (prevFrame.portraitSetOverriddenSinceEntry) tracker?.SetOverridePortrait(target, prevFrame.previousPortraitSetAtEntry);
 
-            UpdateGreetingCache();
-            RebuildActiveLines(resetIndex: false, recordHistory: false);
-            currentLineIndex = Mathf.Clamp(prevFrame.lineIndexAtEntry, 0, Mathf.Max(0, activeLines.Count - 1));
-            ActivateCurrentLineState(recordHistory: true);
+            ApplyNodeState(
+                prevFrame.dialogueDef,
+                resetLinesIndex: false,
+                recordHistory: false,
+                restoreLineIndex: prevFrame.lineIndexAtEntry,
+                activateRestoredLine: true);
         }
 
-        private void NavigateTo(NovelDialogueDef nextDef, int? snapshotCount = null)
+        private void ApplyCurrentLineGlobalOverrides()
         {
-            if (nextDef == null) return;
-            StopVoicePlayback();
-            if (nextDef.nodeKind is QuestEntryNode) activeQuestEntryNodeDef = nextDef;
+            NovelDialogueLine line = CurrentLine;
+            if (line == null || tracker == null) return;
 
-            if (currentDef != null)
+            bool nameOverridden = line.overrideFixedName && !line.fixedName.NullOrEmpty();
+            if (nameOverridden)
             {
-                navigationStack.Push(new NavigationFrame
-                {
-                    dialogueDef = currentDef,
-                    lineIndexAtEntry = currentLineIndex,
-                    sessionHistoryCountAtEntry = snapshotCount ?? sessionHistory.Count,
-                    casualCooldownStateAtEntry = pendingCasualCooldownOnFinish,
-                    previousFixedNameAtEntry = tracker?.GetOverrideFixedName(target, currentDef, fallbackToStoryFixedName: false),
-                    previousPortraitSetAtEntry = tracker?.GetOverridePortrait(target)
-                });
+                tracker.SetOverrideFixedName(target, line.fixedName);
+                hasOverriddenFixedNameInWindow = true;
+                worldStateDirty = true;
             }
 
-            currentDef = nextDef;
-            dialogueScrollPos = Vector2.zero;
-            optionsScrollPos = Vector2.zero;
-            UpdateGreetingCache();
-            RebuildActiveLines(resetIndex: true, recordHistory: true);
+            bool portraitOverridden = line.overridePortraitPath
+                && (!line.portraitPath.NullOrEmpty() || !line.lowAlignmentPortraitPath.NullOrEmpty() || !line.highAlignmentPortraitPath.NullOrEmpty());
+            if (portraitOverridden)
+            {
+                NovelPortraitOverrideSet nextSet = tracker.GetOverridePortrait(target) ?? new NovelPortraitOverrideSet();
+                if (!line.portraitPath.NullOrEmpty()) nextSet.defaultPortraitPath = line.portraitPath;
+                if (!line.lowAlignmentPortraitPath.NullOrEmpty()) nextSet.lowAlignmentPortraitPath = line.lowAlignmentPortraitPath;
+                if (!line.highAlignmentPortraitPath.NullOrEmpty()) nextSet.highAlignmentPortraitPath = line.highAlignmentPortraitPath;
+                tracker.SetOverridePortrait(target, nextSet);
+                hasOverriddenPortraitSetInWindow = true;
+                worldStateDirty = true;
+            }
+
+            if ((nameOverridden || portraitOverridden) && navigationStack.Count > 0)
+            {
+                NavigationFrame top = navigationStack.Pop();
+                if (nameOverridden) top.fixedNameOverriddenSinceEntry = true;
+                if (portraitOverridden) top.portraitSetOverriddenSinceEntry = true;
+                navigationStack.Push(top);
+            }
         }
 
         private void ApplySideEffects(NovelDialogueOption opt)
         {
-            bool flagChanged = (!opt.setDialogueFlag.NullOrEmpty() && tracker.SetDialogueFlag(target, opt.setDialogueFlag))
-                | (!opt.clearDialogueFlag.NullOrEmpty() && tracker.ClearDialogueFlag(target, opt.clearDialogueFlag));
+            string speakerName = tracker.GetStoryTargetDisplayName(target, currentDef);
+
+            bool flagChanged = (!opt.setDialogueFlag.NullOrEmpty() && tracker.SetDialogueFlag(target, opt.setDialogueFlag, enabled: true))
+                | (!opt.clearDialogueFlag.NullOrEmpty() && tracker.SetDialogueFlag(target, opt.clearDialogueFlag, enabled: false));
 
             if (flagChanged)
             {
                 worldStateDirty = true;
-                string speakerName = tracker.GetStoryTargetDisplayName(target, currentDef);
                 string msg = "RimNovel.Msg_ChoiceRemembered".CanTranslate()
                     ? "RimNovel.Msg_ChoiceRemembered".Translate(speakerName).ToString()
                     : $"{speakerName} remembered your choice.";
@@ -784,7 +713,7 @@ namespace RimNovelFramework
                 worldStateDirty = true;
                 Messages.Message(
                     "RimNovel.Msg_AlignmentChanged".Translate(
-                        tracker.GetStoryTargetDisplayName(target, currentDef),
+                        speakerName,
                         opt.alignmentChange > 0f ? $"+{opt.alignmentChange:0}" : $"{opt.alignmentChange:0}",
                         tracker.GetAlignment(target).ToString("F0")),
                     target,
@@ -792,55 +721,57 @@ namespace RimNovelFramework
                     false);
             }
 
-            if (!opt.incidentDefName.NullOrEmpty()) { TryFireIncident(opt.incidentDefName); worldStateDirty = true; }
-            if (!opt.questScriptDefName.NullOrEmpty()) { TryGenerateQuest(opt.questScriptDefName); worldStateDirty = true; }
+            if (opt.incidentDefName != null) { TryFireIncident(opt.incidentDefName); worldStateDirty = true; }
+            if (opt.questScriptDefName != null) { TryGenerateQuest(opt.questScriptDefName); worldStateDirty = true; }
         }
 
-        private IIncidentTarget ResolveIncidentTarget() =>
-            target?.MapHeld ?? initiator?.MapHeld ?? Find.CurrentMap ?? (IIncidentTarget)Find.World;
-
-        private void TryFireIncident(string defName)
+        private bool TryResolveIncidentTarget(string actionDescription, string defName, out IIncidentTarget incidentTarget)
         {
-            IncidentDef incidentDef = DefDatabase<IncidentDef>.GetNamedSilentFail(defName);
-            if (incidentDef == null) { Log.Error($"[RimNovelFramework] IncidentDef '{defName}' not found."); return; }
+            incidentTarget = target?.MapHeld ?? initiator?.MapHeld ?? Find.CurrentMap ?? (IIncidentTarget)Find.World;
+            if (incidentTarget != null) return true;
+            Log.Error($"[RimNovelFramework] No valid IIncidentTarget found {actionDescription} '{defName}'.");
+            return false;
+        }
 
-            IIncidentTarget incidentTarget = ResolveIncidentTarget();
-            if (incidentTarget == null) { Log.Error($"[RimNovelFramework] No valid IIncidentTarget found to fire incident '{defName}'."); return; }
+        private void TryFireIncident(IncidentDef incidentDef)
+        {
+            if (incidentDef == null) { Log.Error("[RimNovelFramework] IncidentDef is null."); return; }
+            if (!TryResolveIncidentTarget("to fire incident", incidentDef.defName, out IIncidentTarget incidentTarget)) return;
 
             if (!incidentDef.Worker.TryExecute(StorytellerUtility.DefaultParmsNow(incidentDef.category, incidentTarget)))
-                Log.Warning($"[RimNovelFramework] Incident '{defName}' TryExecute returned false.");
+                Log.Warning($"[RimNovelFramework] Incident '{incidentDef.defName}' TryExecute returned false.");
         }
 
-        private void TryGenerateQuest(string questScriptDefName)
+        private void TryGenerateQuest(QuestScriptDef questScriptDef)
         {
+            if (questScriptDef == null) { Log.Error("[RimNovelFramework] QuestScriptDef is null."); return; }
+
             NovelDialogueDef ownerEntry = activeQuestEntryNodeDef ?? (currentDef?.nodeKind is QuestEntryNode ? currentDef : null);
-            if (ownerEntry != null) tracker?.TrackNodeQuest(target, ownerEntry.defName, questScriptDefName);
+            if (ownerEntry != null) tracker?.TrackNodeQuest(target, ownerEntry.defName, questScriptDef.defName);
 
-            QuestScriptDef questScriptDef = DefDatabase<QuestScriptDef>.GetNamedSilentFail(questScriptDefName);
-            if (questScriptDef == null) { Log.Error($"[RimNovelFramework] QuestScriptDef '{questScriptDefName}' not found."); return; }
-            if (Find.QuestManager == null) { Log.Error($"[RimNovelFramework] QuestManager unavailable when generating quest '{questScriptDefName}'."); return; }
-
-            IIncidentTarget incidentTarget = ResolveIncidentTarget();
-            if (incidentTarget == null) { Log.Error($"[RimNovelFramework] No valid IIncidentTarget found when generating quest '{questScriptDefName}'."); return; }
+            if (Find.QuestManager == null) { Log.Error($"[RimNovelFramework] QuestManager unavailable when generating quest '{questScriptDef.defName}'."); return; }
+            if (!TryResolveIncidentTarget("when generating quest", questScriptDef.defName, out IIncidentTarget incidentTarget)) return;
 
             Slate slate = new Slate();
             slate.Set("points", StorytellerUtility.DefaultThreatPointsNow(incidentTarget));
             if (target != null) slate.Set("asker", target);
 
-            if (!questScriptDef.CanRun(slate, incidentTarget)) { Log.Warning($"[RimNovelFramework] QuestScriptDef '{questScriptDefName}' CanRun returned false."); return; }
+            if (!questScriptDef.CanRun(slate, incidentTarget)) { Log.Warning($"[RimNovelFramework] QuestScriptDef '{questScriptDef.defName}' CanRun returned false."); return; }
 
             Quest quest = QuestUtility.GenerateQuestAndMakeAvailable(questScriptDef, slate);
-            if (quest == null) { Log.Warning($"[RimNovelFramework] Failed to generate Quest for '{questScriptDefName}'."); return; }
+            if (quest == null) { Log.Warning($"[RimNovelFramework] Failed to generate Quest for '{questScriptDef.defName}'."); return; }
 
             if (ownerEntry != null) tracker?.SetQuestEntryState(target, ownerEntry.defName, QuestEntryState.Ongoing);
             if (questScriptDef.sendAvailableLetter) QuestUtility.SendLetterQuestAvailable(quest);
         }
 
+        // --- Session History ---
+
         private void RecordCurrentLineHistory(NovelDialogueLine line)
         {
             if (currentDef == null || tracker == null) return;
-            NovelHistoryEntry recorded = tracker.RecordHistoryEntry(target, ResolveActiveSpeakerName(line), ResolveLineText(line));
-            if (recorded != null && !sessionHistory.Contains(recorded)) sessionHistory.Add(recorded);
+            NovelHistoryEntry recorded = tracker.RecordHistoryEntry(target, ResolveSpeakerName(line), ResolveLineText(line));
+            if (recorded != null) sessionHistory.Add(recorded);
         }
 
         private void RestoreSessionHistoryTo(int targetCount)
@@ -859,26 +790,18 @@ namespace RimNovelFramework
 
         // --- Text Formatting & Placeholders ---
 
-        private string ResolveActiveSpeakerName(NovelDialogueLine line) =>
+        private string ResolveSpeakerName(NovelDialogueLine line) =>
             line != null && !line.fixedName.NullOrEmpty() ? line.fixedName
             : tracker != null ? tracker.GetStoryTargetDisplayName(target, currentDef)
             : !target?.LabelShort.NullOrEmpty() == true ? target.LabelShort
             : "RimNovel.UI_DefaultTarget".Translate().ToString();
 
-        private static string ResolveOptionLabel(NovelDialogueOption opt) =>
-            opt == null || opt.textKey.NullOrEmpty()
-                ? "RimNovel.UI_Continue".Translate().ToString()
-                : TranslateOrFallback(opt.textKey, opt.textKey);
-
-        private void UpdateGreetingCache() =>
-            cachedGreeting = ApplyContextPlaceholders(
-                NovelGreetingResolver.PickGreeting(tracker?.FindStoryDef(target, currentDef)?.defName, tracker?.GetAlignment(target) ?? 0f, ref lastGreetingText),
-                GetCurrentLine());
-
         private string ResolveLineText(NovelDialogueLine line)
         {
             if (line == null) return string.Empty;
-            if (cachedGreeting == null) UpdateGreetingCache();
+            cachedGreeting ??= ApplyContextPlaceholders(
+                NovelGreetingResolver.PickGreeting(tracker?.FindStoryDef(target, currentDef)?.defName, tracker?.GetAlignment(target) ?? 0f, ref lastGreetingText),
+                null);
             string raw = line.textKey.NullOrEmpty() ? string.Empty : line.textKey.Translate().ToString();
             return ApplyContextPlaceholders(raw.Replace("{GREETING}", cachedGreeting ?? string.Empty), line);
         }
@@ -891,7 +814,7 @@ namespace RimNovelFramework
 
             return text
                 .Replace("{PAWN}", initiator?.LabelShort ?? "RimNovel.UI_DefaultInitiator".Translate().ToString())
-                .Replace("{TARGET}", ResolveActiveSpeakerName(line))
+                .Replace("{TARGET}", ResolveSpeakerName(line))
                 .Replace("{Settlement_Weather}", map?.weatherManager?.curWeather?.LabelCap.ToString() ?? "None")
                 .Replace("{Settlement_Tmp}", (map != null ? GenTemperature.GetTemperatureForCell(cell, map) : 0f).ToString("0.#"))
                 .Replace("{Settlement_Steel}", (map?.resourceCounter?.GetCount(ThingDefOf.Steel) ?? 0).ToString())
