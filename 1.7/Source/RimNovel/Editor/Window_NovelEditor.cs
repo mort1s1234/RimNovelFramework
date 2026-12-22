@@ -9,7 +9,7 @@ using Verse;
 
 namespace RimNovelFramework
 {
-    public enum NovelEditorTab { StoryWeb, Dialogues, Characters, Reactions }
+    public enum NovelEditorTab { StoryWeb, Dialogues, Characters, Greetings, Reactions }
 
     // --- Main Editor Window ---
     public partial class Window_NovelEditor : Window
@@ -30,18 +30,13 @@ namespace RimNovelFramework
         internal static readonly Color DragGhostBorderColor = new Color(0.60f, 0.85f, 1f, 1f);
         internal static readonly Color InvalidFieldBorderColor = new Color(0.90f, 0.25f, 0.25f, 0.95f);
 
-        internal const float UniformFieldHeight = 26f;
-        internal const float UniformControlHeight = 28f;
-        internal const float UniformRowStride = 34f;
-        internal const float UniformFieldSpacing = 8f;
-        internal const float UniformSectionGap = 6f;
-        internal const float UniformCardRowGap = 4f;
-        internal const float LabeledFieldLabelHeight = 20f;
-        internal const float PortraitImportFieldOffsetY = 20f;
-        internal const float PortraitRowBlockHeight = 54f;
-        internal const float PortraitThumbSize = 48f;
-        internal const float LabeledFieldBlockHeight = LabeledFieldLabelHeight + UniformFieldHeight;
-        internal const float PortraitImportBlockHeight = PortraitImportFieldOffsetY + UniformFieldHeight;
+        internal const float DefaultRowHeight = 24f;
+        internal const float DefaultVerticalSpacing = 4f;
+
+        internal const float TwoRowBlockHeight = DefaultRowHeight + DefaultVerticalSpacing + DefaultRowHeight;
+        internal const float PortraitThumbSize = (DefaultRowHeight - DefaultVerticalSpacing) * 2f;
+        internal const float PortraitImportFieldOffsetY = PortraitThumbSize * 0.5f;
+        internal const float PortraitRowBlockHeight = PortraitThumbSize + DefaultVerticalSpacing * 2f;
 
         private static readonly string[] AudioExtensions = [".ogg", ".wav", ".mp3", ".aiff", ".aif"];
         private static readonly (NovelEditorTab Tab, string Key)[] EditorTabs =
@@ -49,17 +44,19 @@ namespace RimNovelFramework
             (NovelEditorTab.StoryWeb, "RimNovel.Editor.Tab.Web"),
             (NovelEditorTab.Dialogues, "RimNovel.Editor.Tab.Dialogues"),
             (NovelEditorTab.Characters, "RimNovel.Editor.Tab.Characters"),
+            (NovelEditorTab.Greetings, "RimNovel.Editor.Tab.Greetings"),
             (NovelEditorTab.Reactions, "RimNovel.Editor.Tab.Reactions")
         ];
+
 
         private readonly WorldComponent_NovelTracker tracker;
 
         private NovelEditorTab activeTab = NovelEditorTab.StoryWeb;
         private string activeStoryDefName = string.Empty;
-
         private int selectedStoryIndex;
         private int selectedNodeIndex;
-        private int selectedRuleIndex;
+        private int selectedGreetingDefIndex;
+        private int selectedReactionDefIndex;
 
         private NovelNodeKind? dialogueNodeKindFilter;
         private string dialogueSearchQuery = string.Empty;
@@ -70,6 +67,11 @@ namespace RimNovelFramework
 
         private Vector2 leftListScroll;
         private Vector2 rightFormScroll;
+
+        private float lastDialogueFormHeight;
+        private float lastCharactersFormHeight;
+        private float lastGreetingsFormHeight;
+        private float lastReactionsFormHeight;
 
         private GameObject previewAudioObject;
         private AudioSource previewAudioSource;
@@ -99,21 +101,25 @@ namespace RimNovelFramework
         {
             GlobalNovelAuthoringStore.SeedDefaultsIfEmpty();
             EnsureActiveStoryDefName();
-            DrawTopBar(new Rect(inRect.x, inRect.y, inRect.width, 34f));
 
-            Rect bodyRect = new Rect(inRect.x, inRect.y + 42f, inRect.width, inRect.height - 44f);
+            var rootFlow = new VerticalFlow(inRect.x, inRect.width, inRect.y, defaultSpacing: DefaultVerticalSpacing);
+            Rect topBarRect = rootFlow.Next(DefaultRowHeight * 1.5f);
+            DrawTopBar(topBarRect);
+
+            Rect bodyRect = new Rect(inRect.x, rootFlow.CurrentY, inRect.width, Mathf.Max(0f, inRect.yMax - rootFlow.CurrentY));
             switch (activeTab)
             {
                 case NovelEditorTab.StoryWeb: DrawStoryWebTab(bodyRect); break;
                 case NovelEditorTab.Dialogues: DrawDialoguesTab(bodyRect); break;
                 case NovelEditorTab.Characters: DrawCharactersTab(bodyRect); break;
+                case NovelEditorTab.Greetings: DrawGreetingsTab(bodyRect); break;
                 case NovelEditorTab.Reactions: DrawReactionsTab(bodyRect); break;
             }
         }
 
         private void DrawTopBar(Rect rect)
         {
-            const float tabBarHeight = 32f;
+            float tabBarHeight = rect.height;
             float baseLineY = rect.y + tabBarHeight;
             Widgets.DrawLineHorizontal(rect.x, baseLineY - 1f, rect.width);
 
@@ -128,8 +134,8 @@ namespace RimNovelFramework
             {
                 bool isSel = activeTab == tab;
                 Rect tabRect = isSel
-                    ? new Rect(curX, rect.y - 2f, minTabWidth, tabBarHeight + 2f)
-                    : new Rect(curX, rect.y + 2f, minTabWidth, tabBarHeight - 2f);
+                    ? new Rect(curX, rect.y - DefaultVerticalSpacing, minTabWidth, tabBarHeight + DefaultVerticalSpacing)
+                    : new Rect(curX, rect.y + DefaultVerticalSpacing, minTabWidth, tabBarHeight - DefaultVerticalSpacing);
 
                 Color fillColor = isSel
                     ? new Color(0.15f, 0.20f, 0.25f, 1f)
@@ -143,27 +149,31 @@ namespace RimNovelFramework
 
                 Widgets.Label(tabRect, key.Translate());
                 ApplyOptionalTip(tabRect, key);
-                if (Widgets.ButtonInvisible(tabRect)) activeTab = tab;
-                curX += minTabWidth + 2f;
+                if (Widgets.ButtonInvisible(tabRect))
+                {
+                    activeTab = tab;
+                    lastDialogueFormHeight = lastCharactersFormHeight = lastGreetingsFormHeight = lastReactionsFormHeight = 0f;
+                }
+                curX += minTabWidth + DefaultVerticalSpacing;
             }
 
             Text.Font = prevFont;
             Text.Anchor = prevAnchor;
-            DrawShellActions(rect.xMax, rect.y + 2f);
+            DrawShellActions(rect.xMax, rect.y);
         }
 
         private void DrawShellActions(float rightX, float actionY)
         {
             float minShellWidth = AutoSizedWidgets.MeasureMaxLocWidth(["RimNovel.Editor.Shell.ExportXml", "RimNovel.Editor.Shell.SaveAndSync", "RimNovel.Editor.Shell.ImportXml"]);
 
-            if (AutoSizedWidgets.LocButtonRight(rightX, actionY, "RimNovel.Editor.Shell.ExportXml", out Rect exportRect, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Shell.ExportXml", minWidth: minShellWidth) && !activeStoryDefName.NullOrEmpty())
+            if (AutoSizedWidgets.LocButtonRight(rightX, actionY, "RimNovel.Editor.Shell.ExportXml", out Rect exportRect, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Shell.ExportXml", minWidth: minShellWidth) && !activeStoryDefName.NullOrEmpty())
             {
                 string exportedPath = GlobalNovelAuthoringStore.ExportStoryPackageToXml(activeStoryDefName, includeGreetingDefs: true);
                 GlobalNovelAuthoringStore.SaveToDisk();
                 Messages.Message($"Exported {GlobalNovelAuthoringStore.GetNodesForStory(activeStoryDefName).Count} node(s) for '{activeStoryDefName}' to:\n{exportedPath}", MessageTypeDefOf.TaskCompletion, false);
             }
 
-            if (AutoSizedWidgets.LocButtonRight(exportRect.x - 6f, actionY, "RimNovel.Editor.Shell.SaveAndSync", out Rect saveRect, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Shell.SaveAndSync", minWidth: minShellWidth))
+            if (AutoSizedWidgets.LocButtonRight(exportRect.x - DefaultVerticalSpacing * 2f, actionY, "RimNovel.Editor.Shell.SaveAndSync", out Rect saveRect, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Shell.SaveAndSync", minWidth: minShellWidth))
             {
                 GlobalNovelAuthoringStore.SaveToDisk();
                 string msgKey = tracker?.EditorStore != null ? "RimNovel.Editor.Shell.SavedAndSyncedMessage" : "RimNovel.Editor.Shell.SavedGlobalMessage";
@@ -171,7 +181,7 @@ namespace RimNovelFramework
                 Messages.Message(msgKey.Translate(), MessageTypeDefOf.PositiveEvent, false);
             }
 
-            if (AutoSizedWidgets.LocButtonRight(saveRect.x - 6f, actionY, "RimNovel.Editor.Shell.ImportXml", out _, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Shell.ImportXml", minWidth: minShellWidth))
+            if (AutoSizedWidgets.LocButtonRight(saveRect.x - DefaultVerticalSpacing * 2f, actionY, "RimNovel.Editor.Shell.ImportXml", out _, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Shell.ImportXml", minWidth: minShellWidth))
             {
                 int beforeNodes = GlobalNovelAuthoringStore.Nodes.Count;
                 int beforeStories = GlobalNovelAuthoringStore.StoryDefs.Count;
@@ -190,6 +200,7 @@ namespace RimNovelFramework
                 foreach (string storyId in GlobalNovelAuthoringStore.GetAllStoryDefNames())
                     StoryWebUtility.ApplyFlowLayout(storyId);
 
+                lastDialogueFormHeight = lastCharactersFormHeight = lastReactionsFormHeight = 0f;
                 Messages.Message($"{ "RimNovel.Editor.Shell.ImportedDefsMessage".Translate() } (+{Math.Max(0, GlobalNovelAuthoringStore.StoryDefs.Count - beforeStories)} Stories, +{Math.Max(0, GlobalNovelAuthoringStore.Nodes.Count - beforeNodes)} Nodes)", MessageTypeDefOf.NeutralEvent, false);
             }
         }
@@ -207,6 +218,7 @@ namespace RimNovelFramework
                 draggingNodeGlobalIndex = -1;
                 linkingFromNodeGlobalIndex = -1;
                 selectedNodeIndex = 0;
+                lastDialogueFormHeight = lastCharactersFormHeight = 0f;
             }
         }
 
@@ -220,6 +232,7 @@ namespace RimNovelFramework
             dialogueSearchQuery = string.Empty;
             draggingNodeGlobalIndex = -1;
             linkingFromNodeGlobalIndex = -1;
+            lastDialogueFormHeight = lastCharactersFormHeight = 0f;
 
             int foundStoryIdx = GlobalNovelAuthoringStore.StoryDefs.FindIndex(s => s?.defName == storyDefName);
             if (foundStoryIdx >= 0) selectedStoryIndex = foundStoryIdx;
@@ -233,7 +246,7 @@ namespace RimNovelFramework
                 : GlobalNovelAuthoringStore.Nodes.Where(n => n?.dialogue?.storyDefName == activeStoryDefName).ToList();
         }
 
-        // --- Layout & List Helpers ---
+        // --- Layout & List Helpers (Row / Gap / Row / Gap) ---
 
         internal struct VerticalFlow
         {
@@ -242,7 +255,7 @@ namespace RimNovelFramework
             public float CurrentY { get; set; }
             public float DefaultSpacing { get; }
 
-            public VerticalFlow(float x, float width, float startY = 0f, float defaultSpacing = 6f)
+            public VerticalFlow(float x, float width, float startY = 0f, float defaultSpacing = DefaultVerticalSpacing)
             {
                 X = x;
                 Width = width;
@@ -250,21 +263,25 @@ namespace RimNovelFramework
                 DefaultSpacing = defaultSpacing;
             }
 
-            public Rect Next(float height, float? spacingAfter = null)
+            // Allocates one row of pure height, then advances CurrentY by row + gap.
+            public Rect Next(float rowHeight = DefaultRowHeight, float? gapAfter = null)
             {
-                float safeHeight = Mathf.Max(0f, height);
+                float safeHeight = Mathf.Max(0f, rowHeight);
                 var rect = new Rect(X, CurrentY, Width, safeHeight);
-                CurrentY += safeHeight + Mathf.Max(0f, spacingAfter ?? DefaultSpacing);
+                CurrentY += safeHeight + Mathf.Max(0f, gapAfter ?? DefaultSpacing);
                 return rect;
             }
 
-            public void Space(float height) { if (height > 0f) CurrentY += height; }
-
-            public void LabeledTextField(string labelKey, string tipKey, ref string value, float fieldHeight = UniformFieldHeight, float? spacingAfter = null)
+            public void Space(float gap = DefaultVerticalSpacing)
             {
-                Rect labelSlot = Next(LabeledFieldLabelHeight, 0f);
+                if (gap > 0f) CurrentY += gap;
+            }
+
+            public void LabeledTextField(string labelKey, string tipKey, ref string value, float fieldHeight = DefaultRowHeight, float? gapAfter = null)
+            {
+                Rect labelSlot = Next(DefaultRowHeight, 0f);
                 AutoSizedWidgets.LocLabel(new Vector2(labelSlot.x, labelSlot.y), labelKey, height: labelSlot.height, tipLocKey: tipKey, maxWidth: labelSlot.width);
-                Rect fieldRect = Next(fieldHeight, spacingAfter ?? UniformFieldSpacing);
+                Rect fieldRect = Next(fieldHeight, gapAfter ?? DefaultVerticalSpacing);
                 value = Widgets.TextField(fieldRect, value ?? string.Empty);
                 if (!tipKey.NullOrEmpty()) TooltipHandler.TipRegion(fieldRect, tipKey.Translate());
             }
@@ -272,66 +289,18 @@ namespace RimNovelFramework
 
         internal sealed class ListBodyLayout
         {
-            public float InputRowStride { get; init; } = CharacterInputRowHeight;
-            public float ItemRowStride { get; init; } = CharacterListItemHeight;
-            public float ItemRowHeight { get; init; } = UniformFieldHeight;
-            public float RemoveButtonHeight { get; init; } = 24f;
+            public float InputRowHeight { get; init; } = DefaultRowHeight;
+            public float ItemRowHeight { get; init; } = DefaultRowHeight;
+            public float RemoveButtonHeight { get; init; } = DefaultRowHeight;
             public Color? RowBgColor { get; init; }
-            public float TrailingSpace { get; init; } = 4f;
-            public float InputRightGap { get; init; } = 6f;
-            public float ItemTextOffsetY { get; init; } = 3f;
-            public float ItemTextHeight { get; init; } = 20f;
+            public float InputRightGap { get; init; } = DefaultVerticalSpacing;
+            public float ItemTextOffsetY { get; init; } = 0f;
+            public float ItemTextHeight { get; init; } = DefaultRowHeight;
         }
 
-        internal static readonly ListBodyLayout DialogueQuestListBodyLayout = new()
-        {
-            InputRowStride = DialogueRowStride,
-            ItemRowStride = DialogueRowStride,
-            ItemRowHeight = UniformFieldHeight,
-            RemoveButtonHeight = UniformFieldHeight - 2f,
-            RowBgColor = DarkNestedRowBgColor,
-            TrailingSpace = 0f
-        };
-
-        internal static readonly ListBodyLayout CharacterListBodyLayout = new()
-        {
-            InputRowStride = CharacterInputRowHeight,
-            ItemRowStride = CharacterListItemHeight,
-            ItemRowHeight = UniformFieldHeight,
-            RemoveButtonHeight = 24f,
-            RowBgColor = SubRowBgColor,
-            TrailingSpace = 4f
-        };
-
-        internal static readonly ListBodyLayout ReactionTriggerListBodyLayout = new()
-        {
-            InputRowStride = 32f,
-            ItemRowStride = 30f,
-            ItemRowHeight = UniformFieldHeight,
-            RemoveButtonHeight = 24f,
-            RowBgColor = SubRowBgColor,
-            TrailingSpace = UniformFieldSpacing
-        };
-
-        internal static float MeasureStackHeight(IEnumerable<float> itemHeights, float spacing = 0f, float extraHeight = 0f)
-        {
-            float total = Mathf.Max(0f, extraHeight);
-            if (itemHeights == null) return total;
-            int count = 0;
-            foreach (float h in itemHeights)
-            {
-                if (h <= 0f) continue;
-                if (count++ > 0) total += Mathf.Max(0f, spacing);
-                total += h;
-            }
-            return Mathf.Max(0f, total);
-        }
-
-        internal static float MeasureListHeight(int itemCount, ListBodyLayout layout = null, float headerHeight = 0f)
-        {
-            ListBodyLayout cfg = layout ?? CharacterListBodyLayout;
-            return Mathf.Max(0f, headerHeight) + cfg.InputRowStride + Mathf.Max(0, itemCount) * cfg.ItemRowStride + cfg.TrailingSpace;
-        }
+        internal static readonly ListBodyLayout DialogueQuestListBodyLayout = new() { RowBgColor = DarkNestedRowBgColor };
+        internal static readonly ListBodyLayout CharacterListBodyLayout = new() { RowBgColor = SubRowBgColor };
+        internal static readonly ListBodyLayout ReactionTriggerListBodyLayout = new() { RowBgColor = SubRowBgColor };
 
         internal static float DrawGenericList<TItem>(
             float x,
@@ -350,19 +319,19 @@ namespace RimNovelFramework
         {
             ListBodyLayout cfg = layout ?? CharacterListBodyLayout;
             string currentBuf = inputBuffer ?? string.Empty;
-            var bodyFlow = new VerticalFlow(x, width, y, defaultSpacing: 0f);
+            var bodyFlow = new VerticalFlow(x, width, y, defaultSpacing: DefaultVerticalSpacing);
 
-            Action clearInput = () =>
+            void clearInput()
             {
                 currentBuf = string.Empty;
                 GUIUtility.keyboardControl = 0;
                 GUI.changed = true;
-            };
+            }
 
-            Rect inputRow = bodyFlow.Next(cfg.InputRowStride);
+            Rect inputRow = bodyFlow.Next(cfg.InputRowHeight);
             float rightCursor = x + width;
 
-            if (AutoSizedWidgets.LocButtonRight(rightCursor, inputRow.y, "RimNovel.Editor.Common.Add", out Rect addBtnRect, height: UniformFieldHeight, tipLocKey: tipKey))
+            if (AutoSizedWidgets.LocButtonRight(rightCursor, inputRow.y, "RimNovel.Editor.Common.Add", out Rect addBtnRect, height: cfg.InputRowHeight, tipLocKey: tipKey))
             {
                 string trimmed = currentBuf?.Trim();
                 if (!trimmed.NullOrEmpty())
@@ -381,35 +350,33 @@ namespace RimNovelFramework
                     inputRow.y,
                     pickMenuLabel ?? "RimNovel.Editor.Common.None",
                     pickOptions,
-                    height: UniformFieldHeight,
+                    height: cfg.InputRowHeight,
                     tipLocKey: pickMenuTipKey ?? pickMenuLabel);
                 rightCursor = pickBtnRect.x - cfg.InputRightGap;
             }
 
-            Rect inpRect = new Rect(x, inputRow.y, Mathf.Max(0f, rightCursor - x), UniformFieldHeight);
+            Rect inpRect = new Rect(x, inputRow.y, Mathf.Max(0f, rightCursor - x), cfg.InputRowHeight);
             currentBuf = Widgets.TextField(inpRect, currentBuf);
             if (!tipKey.NullOrEmpty()) TooltipHandler.TipRegion(inpRect, tipKey.Translate());
 
             Color effectiveRowBg = cfg.RowBgColor ?? SubRowBgColor;
             foreach (TItem item in (items ?? []).Reverse().ToList())
             {
-                Rect itemSlot = bodyFlow.Next(cfg.ItemRowStride);
-                Rect row = new Rect(x, itemSlot.y, width, cfg.ItemRowHeight);
+                Rect row = bodyFlow.Next(cfg.ItemRowHeight);
                 Widgets.DrawBoxSolid(row, effectiveRowBg);
 
                 float rmY = row.y + Mathf.Max(0f, (row.height - cfg.RemoveButtonHeight) * 0.5f);
-                bool removed = AutoSizedWidgets.LocButtonRight(row.xMax - 4f, rmY, "RimNovel.Editor.Common.Remove", out Rect rmRect, height: cfg.RemoveButtonHeight);
+                bool removed = AutoSizedWidgets.LocButtonRight(row.xMax - DefaultVerticalSpacing * 2f, rmY, "RimNovel.Editor.Common.Remove", out Rect rmRect, height: cfg.RemoveButtonHeight);
                 AutoSizedWidgets.LabelWithWidth(
                     new Vector2(row.x + 8f, row.y + cfg.ItemTextOffsetY),
                     getDisplayText?.Invoke(item) ?? string.Empty,
-                    Mathf.Max(0f, rmRect.x - 4f - (row.x + 8f)),
+                    Mathf.Max(0f, rmRect.x - DefaultVerticalSpacing * 2f - (row.x + 8f)),
                     height: cfg.ItemTextHeight);
 
                 if (removed) onRemove?.Invoke(item);
             }
 
             inputBuffer = currentBuf;
-            bodyFlow.Space(cfg.TrailingSpace);
             return bodyFlow.CurrentY;
         }
 
@@ -477,8 +444,8 @@ namespace RimNovelFramework
 
         internal static float DrawLabeledTextField(float x, float width, float y, string labelKey, string tipKey, ref string value)
         {
-            var flow = new VerticalFlow(x, width, y, defaultSpacing: 0f);
-            flow.LabeledTextField(labelKey, tipKey, ref value, UniformFieldHeight, UniformFieldSpacing);
+            var flow = new VerticalFlow(x, width, y, defaultSpacing: DefaultVerticalSpacing);
+            flow.LabeledTextField(labelKey, tipKey, ref value, DefaultRowHeight, DefaultVerticalSpacing);
             return flow.CurrentY;
         }
 
@@ -669,16 +636,16 @@ namespace RimNovelFramework
         internal void DrawVoiceClipControlRow(Rect rowRect, string labelKey, string voiceClipPath, Action<string> onSelected)
         {
             string current = voiceClipPath ?? string.Empty;
-            const float previewBtnW = 68f, itemGap = 6f;
+            const float previewBtnW = 68f, itemGap = DefaultVerticalSpacing * 2f;
 
-            if (AutoSizedWidgets.ButtonWithWidth(new Vector2(rowRect.x, rowRect.y), IsPreviewingPath(current) ? "■ Stop" : "▶ Play", previewBtnW, UniformFieldHeight, out _))
+            if (AutoSizedWidgets.ButtonWithWidth(new Vector2(rowRect.x, rowRect.y), IsPreviewingPath(current) ? "■ Stop" : "▶ Play", previewBtnW, DefaultRowHeight, out _))
                 ToggleEditorVoicePreview(current);
 
-            Rect soundsBtnRect = DrawAssetDropdownRight(rowRect.xMax, rowRect.y, UniformFieldHeight, "Voice", BuildVoiceClipOptions(chosenPath => onSelected?.Invoke(chosenPath ?? string.Empty)));
+            Rect soundsBtnRect = DrawAssetDropdownRight(rowRect.xMax, rowRect.y, DefaultRowHeight, "Voice", BuildVoiceClipOptions(chosenPath => onSelected?.Invoke(chosenPath ?? string.Empty)));
 
-            Rect voiceLbl = AutoSizedWidgets.LocLabel(new Vector2(rowRect.x + previewBtnW + itemGap, rowRect.y + 3f), labelKey, height: 20f, tipLocKey: labelKey, isInlineLabel: true);
-            float voiceFieldX = voiceLbl.xMax + 4f;
-            Rect voiceFieldRect = new Rect(voiceFieldX, rowRect.y, Mathf.Max(0f, soundsBtnRect.x - itemGap - voiceFieldX), UniformFieldHeight);
+            Rect voiceLabel = AutoSizedWidgets.LocLabel(new Vector2(rowRect.x + previewBtnW + itemGap, rowRect.y), labelKey, height: DefaultRowHeight, tipLocKey: labelKey, isInlineLabel: true);
+            float voiceFieldX = voiceLabel.xMax + DefaultVerticalSpacing * 2f;
+            Rect voiceFieldRect = new Rect(voiceFieldX, rowRect.y, Mathf.Max(0f, soundsBtnRect.x - itemGap - voiceFieldX), DefaultRowHeight);
             string edited = Widgets.TextField(voiceFieldRect, current);
             TooltipHandler.TipRegion(voiceFieldRect, labelKey.Translate());
 
@@ -716,7 +683,7 @@ namespace RimNovelFramework
 
         private static void DrawPortraitAssetRow(float x, float width, float y, string labelKey, string tipKey, string currentPortraitPath, NovelStoryDef matchingStory, Action<string> onAssign)
         {
-            const float thumbGap = 8f, buttonGap = 6f;
+            const float thumbGap = DefaultVerticalSpacing * 3f, buttonGap = DefaultVerticalSpacing * 2f;
             Rect thumbRect = new Rect(x, y + (PortraitRowBlockHeight - PortraitThumbSize) * 0.5f, PortraitThumbSize, PortraitThumbSize);
             string activeTexPath = currentPortraitPath ?? string.Empty;
             Texture2D tex = activeTexPath.NullOrEmpty() ? null : ContentFinder<Texture2D>.Get(activeTexPath, false);
@@ -727,15 +694,15 @@ namespace RimNovelFramework
             float rowRightX = x + width;
             float fieldY = y + PortraitImportFieldOffsetY;
 
-            AutoSizedWidgets.LocLabel(new Vector2(contentX, y), labelKey, height: PortraitImportFieldOffsetY, tipLocKey: tipKey, isInlineLabel: false, maxWidth: Mathf.Max(0f, rowRightX - contentX));
+            AutoSizedWidgets.LocLabel(new Vector2(contentX, y), labelKey, height: DefaultRowHeight, tipLocKey: tipKey, isInlineLabel: false, maxWidth: Mathf.Max(0f, rowRightX - contentX));
 
-            float rightCursor = DrawAssetDropdownRight(rowRightX, fieldY, UniformFieldHeight, "HeroArt", BuildHeroArtOptions(onAssign), buttonGap).x;
+            float rightCursor = DrawAssetDropdownRight(rowRightX, fieldY, DefaultRowHeight, "HeroArt", BuildHeroArtOptions(onAssign), buttonGap).x;
 
             List<FloatMenuOption> poolOptions = BuildPortraitPoolOptions(matchingStory, onAssign);
             if (poolOptions.Count > 0)
-                rightCursor = DrawAssetDropdownRight(rightCursor, fieldY, UniformFieldHeight, "RimNovel.Editor.Common.FromPortraitPool", poolOptions, buttonGap).x;
+                rightCursor = DrawAssetDropdownRight(rightCursor, fieldY, DefaultRowHeight, "RimNovel.Editor.Common.FromPortraitPool", poolOptions, buttonGap).x;
 
-            Rect fieldRect = new Rect(contentX, fieldY, Mathf.Max(0f, rightCursor - contentX), UniformFieldHeight);
+            Rect fieldRect = new Rect(contentX, fieldY, Mathf.Max(0f, rightCursor - contentX), DefaultRowHeight);
             string edited = Widgets.TextField(fieldRect, activeTexPath);
 
             string normPortrait = NormalizeAssetRelativePath(activeTexPath, "HeroArt/");
