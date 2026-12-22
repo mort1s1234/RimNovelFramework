@@ -81,7 +81,7 @@ namespace RimNovelFramework
             {
                 GreetingDefs.Add(new NovelGreetingDef
                 {
-                    defName         = $"{defaultStory}_DefaultGreetings",
+                    defName         = $"{defaultStory}_Greetings",
                     storyDefName    = defaultStory,
                     greetings       = new List<NovelGreetingEntry>
                     {

@@ -16,10 +16,11 @@ namespace RimNovelFramework
 
         private void DrawStoryWebTab(Rect rect)
         {
-            DrawStoryBar(new Rect(rect.x, rect.y, rect.width, 32f));
-            DrawStoryWebToolbar(new Rect(rect.x, rect.y + 36f, rect.width, 32f));
+            var flow = new VerticalFlow(rect.x, rect.width, rect.y, defaultSpacing: DefaultVerticalSpacing);
+            DrawStoryBar(flow.Next(DefaultRowHeight));
+            DrawStoryWebToolbar(flow.Next(DefaultRowHeight));
 
-            Rect canvasOut = new Rect(rect.x, rect.y + 74f, rect.width, rect.height - 76f);
+            Rect canvasOut = new Rect(rect.x, flow.CurrentY, rect.width, Mathf.Max(0f, rect.yMax - flow.CurrentY));
             StoryWebUtility.DrawStoryWebBox(
                 canvasOut, GetActiveStoryNodes(), ref storyWebView, ref selectedNodeIndex,
                 UpdateNodeDragState, DrawAndHandleEditorNodeCard);
@@ -52,17 +53,17 @@ namespace RimNovelFramework
 
         private void DrawStoryBar(Rect storyBar)
         {
-            if (AutoSizedWidgets.LocButtonRight(storyBar.xMax, storyBar.y, "RimNovel.Editor.Web.EditDialogues", out _, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.EditDialogues"))
+            if (AutoSizedWidgets.LocButtonRight(storyBar.xMax, storyBar.y, "RimNovel.Editor.Web.EditDialogues", out _, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.EditDialogues"))
                 activeTab = NovelEditorTab.Dialogues;
 
-            Rect storyLbl = AutoSizedWidgets.LocLabel(new Vector2(storyBar.x, storyBar.y + 5f), "RimNovel.Editor.Web.Story", height: 22f, tipLocKey: "RimNovel.Editor.Web.Story", isInlineLabel: true);
+            Rect storyLbl = AutoSizedWidgets.LocLabel(new Vector2(storyBar.x, storyBar.y), "RimNovel.Editor.Web.Story", height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.Story", isInlineLabel: true);
             Rect selectBtn = AutoSizedWidgets.LocDropdownButton(
-                new Vector2(storyLbl.xMax + 4f, storyBar.y),
+                new Vector2(storyLbl.xMax + DefaultVerticalSpacing * 2f, storyBar.y),
                 activeStoryDefName.NullOrEmpty() ? "RimNovel.Editor.Common.SelectStory" : activeStoryDefName,
                 GlobalNovelAuthoringStore.GetAllStoryDefNames().Select(d => new FloatMenuOption(d, () => SwitchActiveStoryDefName(d))),
-                height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.Story");
+                height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.Story");
 
-            if (AutoSizedWidgets.LocButton(new Vector2(selectBtn.xMax + 8f, storyBar.y), "RimNovel.Editor.Web.CreateStory", out Rect createBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.CreateStory"))
+            if (AutoSizedWidgets.LocButton(new Vector2(selectBtn.xMax + DefaultVerticalSpacing * 3f, storyBar.y), "RimNovel.Editor.Web.CreateStory", out Rect createBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.CreateStory"))
             {
                 Find.WindowStack.Add(new Window_StoryDefNameInputDialog(
                     "RimNovel.Editor.Dialog.CreateStory".Translate(), string.Empty,
@@ -72,7 +73,7 @@ namespace RimNovelFramework
 
             if (activeStoryDefName.NullOrEmpty()) return;
 
-            if (AutoSizedWidgets.LocButton(new Vector2(createBtn.xMax + 8f, storyBar.y), "RimNovel.Editor.Web.RenameStory", out Rect renameBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.RenameStory"))
+            if (AutoSizedWidgets.LocButton(new Vector2(createBtn.xMax + DefaultVerticalSpacing * 3f, storyBar.y), "RimNovel.Editor.Web.RenameStory", out Rect renameBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.RenameStory"))
             {
                 Find.WindowStack.Add(new Window_StoryDefNameInputDialog(
                     "RimNovel.Editor.Dialog.RenameStory".Translate(activeStoryDefName), activeStoryDefName,
@@ -85,35 +86,36 @@ namespace RimNovelFramework
                     "RimNovel.Editor.Dialog.RenameStory"));
             }
 
-            if (AutoSizedWidgets.LocButton(new Vector2(renameBtn.xMax + 8f, storyBar.y), "RimNovel.Editor.Web.DeleteStory", out _, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.DeleteStory"))
+            if (AutoSizedWidgets.LocButton(new Vector2(renameBtn.xMax + DefaultVerticalSpacing * 3f, storyBar.y), "RimNovel.Editor.Web.DeleteStory", out _, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.DeleteStory"))
                 RequestDeleteStoryDefName(activeStoryDefName);
         }
 
         private void DrawStoryWebToolbar(Rect toolbar)
         {
             float curX = toolbar.x;
+            float itemGap = DefaultVerticalSpacing * 3f;
             List<NovelEditorNode> storyNodes = GetActiveStoryNodes();
 
             if (!activeStoryDefName.NullOrEmpty())
             {
-                if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AddNode", out Rect addBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.AddNode"))
+                if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AddNode", out Rect addBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.AddNode"))
                 {
                     CreateStoryNode(activeStoryDefName, $"{activeStoryDefName}_Node_{storyNodes.Count + 1}", storyNodes.Count == 0 ? NovelNodeKind.RootHub : NovelNodeKind.SubNode, storyNodes);
                     selectedNodeIndex = GetActiveStoryNodes().Count - 1;
                 }
-                curX = addBtn.xMax + 8f;
+                curX = addBtn.xMax + itemGap;
             }
 
-            if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AutoSort", out Rect sortBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.AutoSort"))
+            if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.AutoSort", out Rect sortBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.AutoSort"))
                 StoryWebUtility.ApplyFlowLayout(activeStoryDefName);
-            curX = sortBtn.xMax + 8f;
+            curX = sortBtn.xMax + itemGap;
 
             if (storyWebView.TargetZoom < 0.999f || storyWebView.Zoom < 0.999f)
             {
                 string zoomStr = Mathf.RoundToInt(storyWebView.TargetZoom * 100f).ToString();
-                if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.ResetZoom", out Rect resetBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.ResetZoom", args: [zoomStr]))
+                if (AutoSizedWidgets.LocButton(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.ResetZoom", out Rect resetBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.ResetZoom", args: [zoomStr]))
                     storyWebView.TargetZoom = 1f;
-                curX = resetBtn.xMax + 8f;
+                curX = resetBtn.xMax + itemGap;
             }
 
             if (linkingFromNodeGlobalIndex >= 0 && linkingFromNodeGlobalIndex < GlobalNovelAuthoringStore.Nodes.Count)
@@ -121,16 +123,16 @@ namespace RimNovelFramework
                 NovelEditorNode src = GlobalNovelAuthoringStore.Nodes[linkingFromNodeGlobalIndex];
                 if (src?.dialogue == null || src.dialogue.storyDefName != activeStoryDefName) { ResetInteractionState(); return; }
 
-                if (AutoSizedWidgets.LocButtonRight(toolbar.xMax, toolbar.y, "RimNovel.Editor.Common.Cancel", out Rect cancelBtn, height: UniformControlHeight, tipLocKey: "RimNovel.Editor.Web.CancelLink"))
+                if (AutoSizedWidgets.LocButtonRight(toolbar.xMax, toolbar.y, "RimNovel.Editor.Common.Cancel", out Rect cancelBtn, height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.CancelLink"))
                     ResetInteractionState();
 
-                float w = Mathf.Max(0f, cancelBtn.x - 10f - curX);
-                AutoSizedWidgets.LocLabel(new Vector2(curX, toolbar.y + 4f), "RimNovel.Editor.Web.LinkingFrom", height: 24f, tipLocKey: "RimNovel.Editor.Web.LinkingFrom", isInlineLabel: true, maxWidth: w, args: [src.dialogue.defName ?? string.Empty]);
+                float w = Mathf.Max(0f, cancelBtn.x - itemGap - curX);
+                AutoSizedWidgets.LocLabel(new Vector2(curX, toolbar.y), "RimNovel.Editor.Web.LinkingFrom", height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.LinkingFrom", isInlineLabel: true, maxWidth: w, args: [src.dialogue.defName ?? string.Empty]);
                 return;
             }
 
-            float hintW = Mathf.Max(0f, toolbar.xMax - curX - 8f);
-            AutoSizedWidgets.LocLabel(new Vector2(toolbar.xMax - hintW, toolbar.y + 5f), "RimNovel.Editor.Web.ControlsHint", height: 22f, tipLocKey: "RimNovel.Editor.Web.ControlsHint", isInlineLabel: true, maxWidth: hintW);
+            float hintW = Mathf.Max(0f, toolbar.xMax - curX - itemGap);
+            AutoSizedWidgets.LocLabel(new Vector2(toolbar.xMax - hintW, toolbar.y), "RimNovel.Editor.Web.ControlsHint", height: DefaultRowHeight, tipLocKey: "RimNovel.Editor.Web.ControlsHint", isInlineLabel: true, maxWidth: hintW);
         }
 
         private void ResetInteractionState()
@@ -169,9 +171,11 @@ namespace RimNovelFramework
             node.dialogue.options ??= new List<NovelDialogueOption>();
 
             int globalIdx = GlobalNovelAuthoringStore.Nodes.IndexOf(node);
+            float btnH = DefaultRowHeight * z;
+            float btnGap = DefaultVerticalSpacing * z;
             Rect cardRect = new Rect(node.webPosition.x * z, node.webPosition.y * z, StoryWebUtility.BaseCardWidth * z, StoryWebUtility.BaseCardHeight * z);
-            Rect connectBtn = new Rect(cardRect.x + 8f * z, cardRect.yMax - 54f * z, cardRect.width - 16f * z, 22f * z);
-            Rect unlinkBtn = new Rect(cardRect.x + 8f * z, cardRect.yMax - 28f * z, cardRect.width - 16f * z, 22f * z);
+            Rect unlinkBtn = new Rect(cardRect.x + 8f * z, cardRect.yMax - 6f * z - btnH, cardRect.width - 16f * z, btnH);
+            Rect connectBtn = new Rect(cardRect.x + 8f * z, unlinkBtn.y - btnGap - btnH, cardRect.width - 16f * z, btnH);
 
             if (!connectBtn.Contains(ev.mousePosition) && !unlinkBtn.Contains(ev.mousePosition) &&
                 StoryWebUtility.DetectCardClick(cardRect, storyNodeIndex, globalIdx, ref selectedNodeIndex, ref storyWebView, out bool isDoubleClick))
@@ -208,10 +212,18 @@ namespace RimNovelFramework
             GameFont? cardFont = z < 0.72f ? GameFont.Tiny : null;
             float innerW = cardRect.width - 16f * z;
             float innerX = cardRect.x + 8f * z;
+            float lineH = DefaultRowHeight * z;
+            float lineGap = DefaultVerticalSpacing * z;
+            var cardTextFlow = new VerticalFlow(innerX, innerW, cardRect.y + 6f * z, defaultSpacing: lineGap);
 
-            DrawNodeCardLabel(innerX, cardRect.y + 6f * z, innerW, 20f * z, node.dialogue.defName, cardFont);
-            DrawNodeCardLabel(innerX, cardRect.y + 24f * z, innerW, 18f * z, "RimNovel.Editor.Web.CardRole", cardFont, kind.ToString());
-            DrawNodeCardLabel(innerX, cardRect.y + 43f * z, innerW, 38f * z, GetFirstLinePreview(node), cardFont);
+            Rect nameSlot = cardTextFlow.Next(lineH);
+            DrawNodeCardLabel(nameSlot.x, nameSlot.y, nameSlot.width, nameSlot.height, node.dialogue.defName, cardFont);
+
+            Rect roleSlot = cardTextFlow.Next(lineH);
+            DrawNodeCardLabel(roleSlot.x, roleSlot.y, roleSlot.width, roleSlot.height, "RimNovel.Editor.Web.CardRole", cardFont, kind.ToString());
+
+            float previewH = Mathf.Max(lineH, connectBtn.y - cardTextFlow.CurrentY - btnGap);
+            DrawNodeCardLabel(innerX, cardTextFlow.CurrentY, innerW, previewH, GetFirstLinePreview(node), cardFont);
 
             if (linkingFromNodeGlobalIndex >= 0 && linkingFromNodeGlobalIndex != globalIdx)
             {
