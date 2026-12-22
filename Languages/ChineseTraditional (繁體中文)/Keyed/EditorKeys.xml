@@ -5,13 +5,15 @@
   <RimNovel.Editor.Tab.Web>故事網</RimNovel.Editor.Tab.Web>
   <RimNovel.Editor.Tab.Web.Tip>在節點流程畫布上檢視連線、建立跳轉與自動排列。</RimNovel.Editor.Tab.Web.Tip>
   <RimNovel.Editor.Tab.Dialogues>對話節點</RimNovel.Editor.Tab.Dialogues>
-  <RimNovel.Editor.Tab.Dialogues.Tip>編輯節點類型、對話台詞、任務門檻與選項動作。</RimNovel.Editor.Tab.Dialogues.Tip>
+  <RimNovel.Editor.Tab.Dialogues.Tip>編輯故事的對話節點類型、產生條件、對話台詞與選項動作。</RimNovel.Editor.Tab.Dialogues.Tip>
   <RimNovel.Editor.Tab.Characters>角色設定</RimNovel.Editor.Tab.Characters>
-  <RimNovel.Editor.Tab.Characters.Tip>設定角色故事線檔案、旗標、立繪槽位與問候語。</RimNovel.Editor.Tab.Characters.Tip>
-  <RimNovel.Editor.Tab.Reactions>事件反應</RimNovel.Editor.Tab.Reactions>
-  <RimNovel.Editor.Tab.Reactions.Tip>設定事件觸發時機、傾向區間與冷卻時間的反應規則。</RimNovel.Editor.Tab.Reactions.Tip>
+  <RimNovel.Editor.Tab.Characters.Tip>設定應用故事的角色、傾向值稱呼、初始旗標、立繪。</RimNovel.Editor.Tab.Characters.Tip>
+  <RimNovel.Editor.Tab.Greetings>問候語</RimNovel.Editor.Tab.Greetings>
+  <RimNovel.Editor.Tab.Greetings.Tip>(可選)創建和設定隨機的問候語。</RimNovel.Editor.Tab.Greetings.Tip>
+  <RimNovel.Editor.Tab.Reactions>HUD 反應</RimNovel.Editor.Tab.Reactions>
+  <RimNovel.Editor.Tab.Reactions.Tip>(可選)創建和設定 HUD 反應的內容、觸發條件與冷卻時間。</RimNovel.Editor.Tab.Reactions.Tip>
   <RimNovel.Editor.Shell.ExportXml>匯出 XML</RimNovel.Editor.Shell.ExportXml>
-  <RimNovel.Editor.Shell.ExportXml.Tip>將目前故事線節點、設定與問候語匯出為 XML。</RimNovel.Editor.Shell.ExportXml.Tip>
+  <RimNovel.Editor.Shell.ExportXml.Tip>將目前故事線節點、角色設定匯出為 XML。</RimNovel.Editor.Shell.ExportXml.Tip>
   <RimNovel.Editor.Shell.SaveAndSync>儲存並同步</RimNovel.Editor.Shell.SaveAndSync>
   <RimNovel.Editor.Shell.SaveAndSync.Tip>儲存編輯資料並將目標設定同步至世界角色。</RimNovel.Editor.Shell.SaveAndSync.Tip>
   <RimNovel.Editor.Shell.ImportXml>匯入 Defs</RimNovel.Editor.Shell.ImportXml>
@@ -103,15 +105,15 @@
   <RimNovel.Editor.Dialogue.Topic>話題分類</RimNovel.Editor.Dialogue.Topic>
   <RimNovel.Editor.Dialogue.Topic.Tip>日常聊天入口或選項使用的話題分類名稱。</RimNovel.Editor.Dialogue.Topic.Tip>
   <RimNovel.Editor.Dialogue.EntryRange>進入傾向區間</RimNovel.Editor.Dialogue.EntryRange>
-  <RimNovel.Editor.Dialogue.EntryRange.Tip>進入此入口節點所需的傾向數值區間。</RimNovel.Editor.Dialogue.EntryRange.Tip>
+  <RimNovel.Editor.Dialogue.EntryRange.Tip>自然產生和進入此入口節點所需的傾向數值區間。</RimNovel.Editor.Dialogue.EntryRange.Tip>
   <RimNovel.Editor.Dialogue.EntryReqFlag>需要旗標</RimNovel.Editor.Dialogue.EntryReqFlag>
-  <RimNovel.Editor.Dialogue.EntryReqFlag.Tip>進入此節點必須已設定的對話旗標。</RimNovel.Editor.Dialogue.EntryReqFlag.Tip>
+  <RimNovel.Editor.Dialogue.EntryReqFlag.Tip>自然產生和進入此節點必須先擁有的對話旗標。</RimNovel.Editor.Dialogue.EntryReqFlag.Tip>
   <RimNovel.Editor.Dialogue.EntryForbiddenFlag>禁止旗標</RimNovel.Editor.Dialogue.EntryForbiddenFlag>
-  <RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>若已設定此對話旗標，則禁止進入此節點。</RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>
+  <RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>若擁有此對話旗標，則禁止自然產生和進入此節點。</RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>
   <RimNovel.Editor.Dialogue.PrereqSucceedQuests>前置成功任務</RimNovel.Editor.Dialogue.PrereqSucceedQuests>
-  <RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>進入任務入口節點前需已完成的任務清單。</RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>
+  <RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>自然產生和進入任務入口節點前需已完成的任務清單。</RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>
   <RimNovel.Editor.Dialogue.PrereqFailQuests>前置失敗任務</RimNovel.Editor.Dialogue.PrereqFailQuests>
-  <RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>進入任務入口節點前需已失敗或逾期的任務清單。</RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>
+  <RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>自然產生和進入任務入口節點前需已失敗或逾期的任務清單。</RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>
   <RimNovel.Editor.Dialogue.CandidateQuests>進行中阻擋任務</RimNovel.Editor.Dialogue.CandidateQuests>
   <RimNovel.Editor.Dialogue.CandidateQuests.Tip>填入此節點、選項或後續流程可能產生的任務。清單內任一任務仍在進行中時，將阻擋解鎖此任務入口節點。</RimNovel.Editor.Dialogue.CandidateQuests.Tip>
   <RimNovel.Editor.Dialogue.LogicAnd>邏輯：全部符合（AND）</RimNovel.Editor.Dialogue.LogicAnd>
@@ -179,19 +181,19 @@
   <RimNovel.Editor.Dialogue.Action.Tip>選擇此選項執行的流程動作類型。</RimNovel.Editor.Dialogue.Action.Tip>
   <RimNovel.Editor.Dialogue.ActionValue>動作：{0}</RimNovel.Editor.Dialogue.ActionValue>
   <RimNovel.Editor.Dialogue.NextNode>下一節點</RimNovel.Editor.Dialogue.NextNode>
-  <RimNovel.Editor.Dialogue.NextNode.Tip>選擇此選項跳轉的目標對話節點。</RimNovel.Editor.Dialogue.NextNode.Tip>
+  <RimNovel.Editor.Dialogue.NextNode.Tip>選擇此選項後，無視目標對話節點的條件跳轉至該節點。</RimNovel.Editor.Dialogue.NextNode.Tip>
   <RimNovel.Editor.Dialogue.StartTopic>開啟話題</RimNovel.Editor.Dialogue.StartTopic>
   <RimNovel.Editor.Dialogue.StartTopic.Tip>選擇此選項時開啟的日常話題分類名稱。</RimNovel.Editor.Dialogue.StartTopic.Tip>
   <RimNovel.Editor.Dialogue.ConsumeDailyChat>消耗每日聊天次數</RimNovel.Editor.Dialogue.ConsumeDailyChat>
   <RimNovel.Editor.Dialogue.ConsumeDailyChat.Tip>選擇此選項時會消耗一次每日日常聊天次數。</RimNovel.Editor.Dialogue.ConsumeDailyChat.Tip>
   <RimNovel.Editor.Dialogue.ReqFlag>需要旗標</RimNovel.Editor.Dialogue.ReqFlag>
-  <RimNovel.Editor.Dialogue.ReqFlag.Tip>顯示或啟用此選項所需的對話旗標。</RimNovel.Editor.Dialogue.ReqFlag.Tip>
+  <RimNovel.Editor.Dialogue.ReqFlag.Tip>若已擁有此設定的對話旗標，顯示或允許此選項。</RimNovel.Editor.Dialogue.ReqFlag.Tip>
   <RimNovel.Editor.Dialogue.ForbiddenFlag>禁止旗標</RimNovel.Editor.Dialogue.ForbiddenFlag>
-  <RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>若已設定此對話旗標，則隱藏或停用此選項。</RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>
+  <RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>若已擁有此設定的對話旗標，則隱藏或停用此選項。</RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>
   <RimNovel.Editor.Dialogue.SetFlag>設定旗標</RimNovel.Editor.Dialogue.SetFlag>
-  <RimNovel.Editor.Dialogue.SetFlag.Tip>選擇此選項時啟用的對話旗標名稱。</RimNovel.Editor.Dialogue.SetFlag.Tip>
+  <RimNovel.Editor.Dialogue.SetFlag.Tip>選擇此選項時啟用的對話旗標名稱（相當於角色記住你的選擇）。</RimNovel.Editor.Dialogue.SetFlag.Tip>
   <RimNovel.Editor.Dialogue.ClearFlag>清除旗標</RimNovel.Editor.Dialogue.ClearFlag>
-  <RimNovel.Editor.Dialogue.ClearFlag.Tip>選擇此選項時移除的對話旗標名稱。</RimNovel.Editor.Dialogue.ClearFlag.Tip>
+  <RimNovel.Editor.Dialogue.ClearFlag.Tip>選擇此選項時移除的對話旗標名稱（相當於角色記住你的選擇）。</RimNovel.Editor.Dialogue.ClearFlag.Tip>
   <RimNovel.Editor.Dialogue.IconPath>選項圖示</RimNovel.Editor.Dialogue.IconPath>
   <RimNovel.Editor.Dialogue.IconPath.Tip>選項旁顯示的圖示資源路徑。</RimNovel.Editor.Dialogue.IconPath.Tip>
   <RimNovel.Editor.Dialogue.IncidentDef>觸發事件</RimNovel.Editor.Dialogue.IncidentDef>
@@ -203,7 +205,7 @@
   <RimNovel.Editor.Character.NewProfile>新增角色檔案</RimNovel.Editor.Character.NewProfile>
   <RimNovel.Editor.Character.NewProfile.Tip>建立新的 NovelStoryDef 角色故事檔案。</RimNovel.Editor.Character.NewProfile.Tip>
   <RimNovel.Editor.Character.DefaultDisplayName>新角色</RimNovel.Editor.Character.DefaultDisplayName>
-  <RimNovel.Editor.Character.UnnamedTag>未命名</RimNovel.Editor.Character.UnnamedTag>
+  <RimNovel.Editor.Character.UnnamedTag>未固定命名</RimNovel.Editor.Character.UnnamedTag>
   <RimNovel.Editor.Character.ProfileItem.Tip>選取此角色檔案以檢視或編輯其設定與問候語。</RimNovel.Editor.Character.ProfileItem.Tip>
   <RimNovel.Editor.Character.Story>關聯故事線</RimNovel.Editor.Character.Story>
   <RimNovel.Editor.Character.Story.Tip>此角色檔案所屬或對應的 StoryDef。</RimNovel.Editor.Character.Story.Tip>
@@ -221,13 +223,13 @@
   <RimNovel.Editor.Character.PawnKindDefs.Tip>可套用此角色檔案的 PawnKindDef 清單。</RimNovel.Editor.Character.PawnKindDefs.Tip>
   <RimNovel.Editor.Common.SelectPawnKind>選擇角色類型</RimNovel.Editor.Common.SelectPawnKind>
   <RimNovel.Editor.Character.AlignmentLabel>傾向指標名稱</RimNovel.Editor.Character.AlignmentLabel>
-  <RimNovel.Editor.Character.AlignmentLabel.Tip>傾向數值的顯示名稱。</RimNovel.Editor.Character.AlignmentLabel.Tip>
+  <RimNovel.Editor.Character.AlignmentLabel.Tip>傾向數值的顯示名稱，例如：好感度、理智、人性...。</RimNovel.Editor.Character.AlignmentLabel.Tip>
   <RimNovel.Editor.Character.LowAlignmentLabel>低傾向標籤</RimNovel.Editor.Character.LowAlignmentLabel>
-  <RimNovel.Editor.Character.LowAlignmentLabel.Tip>處於低傾向區間時顯示的狀態標籤。</RimNovel.Editor.Character.LowAlignmentLabel.Tip>
+  <RimNovel.Editor.Character.LowAlignmentLabel.Tip>處於低傾向區間時顯示的狀態標籤，例如：憎恨、討厭、喜歡、理性、感性...。</RimNovel.Editor.Character.LowAlignmentLabel.Tip>
   <RimNovel.Editor.Character.MidAlignmentLabel>中傾向標籤</RimNovel.Editor.Character.MidAlignmentLabel>
   <RimNovel.Editor.Character.MidAlignmentLabel.Tip>處於中間傾向區間時顯示的狀態標籤。</RimNovel.Editor.Character.MidAlignmentLabel.Tip>
   <RimNovel.Editor.Character.HighAlignmentLabel>高傾向標籤</RimNovel.Editor.Character.HighAlignmentLabel>
-  <RimNovel.Editor.Character.HighAlignmentLabel.Tip>處於高傾向區間時顯示的狀態標籤。</RimNovel.Editor.Character.HighAlignmentLabel.Tip>
+  <RimNovel.Editor.Character.HighAlignmentLabel.Tip>處於高傾向區間時顯示的狀態標籤，例如：憎恨、討厭、喜歡、理性、感性...。</RimNovel.Editor.Character.HighAlignmentLabel.Tip>
   <RimNovel.Editor.Character.InitialAlignment>初始傾向</RimNovel.Editor.Character.InitialAlignment>
   <RimNovel.Editor.Character.InitialAlignment.Tip>角色建立或初次互動時的初始傾向數值。</RimNovel.Editor.Character.InitialAlignment.Tip>
   <RimNovel.Editor.Character.LowAlignmentMax>低傾向上限</RimNovel.Editor.Character.LowAlignmentMax>
@@ -237,7 +239,7 @@
   <RimNovel.Editor.Character.CasualCooldown>日常聊天冷卻（天）</RimNovel.Editor.Character.CasualCooldown>
   <RimNovel.Editor.Character.CasualCooldown.Tip>日常聊天再次觸發前需等待的天數。</RimNovel.Editor.Character.CasualCooldown.Tip>
   <RimNovel.Editor.Character.SyncAcrossPawns>跨角色同步狀態</RimNovel.Editor.Character.SyncAcrossPawns>
-  <RimNovel.Editor.Character.SyncAcrossPawns.Tip>勾選後，相同 StoryDef 的角色共用傾向與旗標狀態。</RimNovel.Editor.Character.SyncAcrossPawns.Tip>
+  <RimNovel.Editor.Character.SyncAcrossPawns.Tip>勾選後，相同 StoryDef 的角色共用故事進度、傾向與旗標狀態。</RimNovel.Editor.Character.SyncAcrossPawns.Tip>
   <RimNovel.Editor.Character.InitialFlags>初始對話旗標</RimNovel.Editor.Character.InitialFlags>
   <RimNovel.Editor.Character.InitialFlags.Tip>故事開始時預設啟用的對話旗標清單。</RimNovel.Editor.Character.InitialFlags.Tip>
   <RimNovel.Editor.Character.PortraitPool>角色立繪池</RimNovel.Editor.Character.PortraitPool>
@@ -246,31 +248,23 @@
   <RimNovel.Editor.Character.PortraitLow>全局立繪（低傾向）</RimNovel.Editor.Character.PortraitLow>
   <RimNovel.Editor.Character.PortraitHigh>全局立繪（高傾向）</RimNovel.Editor.Character.PortraitHigh>
 
-  <!-- Characters Tab - Greetings Section -->
-  <RimNovel.Editor.Character.GreetingDefs>問候語</RimNovel.Editor.Character.GreetingDefs>
-  <RimNovel.Editor.Character.GreetingDefs.Tip>管理依傾向區間挑選的開場問候語與 XML 匯出。</RimNovel.Editor.Character.GreetingDefs.Tip>
-  <RimNovel.Editor.Character.CreateGreeting>建立問候語</RimNovel.Editor.Character.CreateGreeting>
-  <RimNovel.Editor.Character.CreateGreeting.Tip>輸入 DefName 並選擇故事線以建立問候語。</RimNovel.Editor.Character.CreateGreeting.Tip>
-  <RimNovel.Editor.Character.NewGreetingDefName.Tip>新問候語的 defName（留空將自動產生）。</RimNovel.Editor.Character.NewGreetingDefName.Tip>
-  <RimNovel.Editor.Character.NewGreetingStory.Tip>選擇此問候語綁定的故事線。</RimNovel.Editor.Character.NewGreetingStory.Tip>
-  <RimNovel.Editor.Character.CreateAndExportGreeting>建立並匯出問候語</RimNovel.Editor.Character.CreateAndExportGreeting>
-  <RimNovel.Editor.Character.CreateAndExportGreeting.Tip>建立問候語、匯出 XML 並儲存編輯資料。</RimNovel.Editor.Character.CreateAndExportGreeting.Tip>
-  <RimNovel.Editor.Character.NoGreetings>目前沒有任何問候語。</RimNovel.Editor.Character.NoGreetings>
-  <RimNovel.Editor.Character.SelectGreeting>選擇問候語</RimNovel.Editor.Character.SelectGreeting>
-  <RimNovel.Editor.Character.SelectGreeting.Tip>選取要編輯的問候語。</RimNovel.Editor.Character.SelectGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingSummary>{0} [{1}]（{2} 則問候語）</RimNovel.Editor.Character.GreetingSummary>
-  <RimNovel.Editor.Character.GreetingDefName>問候語 DefName</RimNovel.Editor.Character.GreetingDefName>
-  <RimNovel.Editor.Character.GreetingDefName.Tip>此問候語的 defName。</RimNovel.Editor.Character.GreetingDefName.Tip>
-  <RimNovel.Editor.Character.ExportGreeting>匯出問候語 XML</RimNovel.Editor.Character.ExportGreeting>
-  <RimNovel.Editor.Character.ExportGreeting.Tip>將此問候語匯出為 XML 並儲存編輯資料。</RimNovel.Editor.Character.ExportGreeting.Tip>
-  <RimNovel.Editor.Character.DeleteGreeting.Tip>刪除此問候語。</RimNovel.Editor.Character.DeleteGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingStory>故事線</RimNovel.Editor.Character.GreetingStory>
-  <RimNovel.Editor.Character.GreetingStory.Tip>此問候語綁定的 StoryDef。</RimNovel.Editor.Character.GreetingStory.Tip>
-  <RimNovel.Editor.Character.GreetingText.Tip>問候語內容，支援 {TARGET}、{PAWN}、{Settlement_Weather}、{Settlement_Tmp}、{Settlement_Steel} 與 {Settlement_Foods}。</RimNovel.Editor.Character.GreetingText.Tip>
-  <RimNovel.Editor.Character.GreetingRange.Tip>此則問候語適用的傾向數值區間。</RimNovel.Editor.Character.GreetingRange.Tip>
-  <RimNovel.Editor.Character.AddGreeting.Tip>新增此則問候語至目前問候語 Def。</RimNovel.Editor.Character.AddGreeting.Tip>
-  <RimNovel.Editor.Character.RemoveGreeting.Tip>從目前問候語 Def 移除此則問候語。</RimNovel.Editor.Character.RemoveGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingExportedMessage>已匯出問候語 {0} 至：{1}</RimNovel.Editor.Character.GreetingExportedMessage>
+  <!-- Greetings Tab -->
+  <RimNovel.Editor.Greeting.Defs>問候語</RimNovel.Editor.Greeting.Defs>
+  <RimNovel.Editor.Greeting.Defs.Tip>管理依傾向區間隨機挑選的開場問候語與 XML 匯出。</RimNovel.Editor.Greeting.Defs.Tip>
+  <RimNovel.Editor.Greeting.SelectGreeting>選擇問候語</RimNovel.Editor.Greeting.SelectGreeting>
+  <RimNovel.Editor.Greeting.SelectGreeting.Tip>選取要編輯的問候語。</RimNovel.Editor.Greeting.SelectGreeting.Tip>
+  <RimNovel.Editor.Greeting.GreetingSummary>{0} [{1}]（{2} 則問候語）</RimNovel.Editor.Greeting.GreetingSummary>
+  <RimNovel.Editor.Greeting.DefName>問候語 DefName</RimNovel.Editor.Greeting.DefName>
+  <RimNovel.Editor.Greeting.DefName.Tip>此問候語的 defName。</RimNovel.Editor.Greeting.DefName.Tip>
+  <RimNovel.Editor.Greeting.ExportGreeting>匯出問候語 XML</RimNovel.Editor.Greeting.ExportGreeting>
+  <RimNovel.Editor.Greeting.ExportGreeting.Tip>將此問候語匯出為 XML 並儲存編輯資料。</RimNovel.Editor.Greeting.ExportGreeting.Tip>
+  <RimNovel.Editor.Greeting.DeleteGreeting.Tip>刪除此問候語。</RimNovel.Editor.Greeting.DeleteGreeting.Tip>
+  <RimNovel.Editor.Greeting.Story>故事線</RimNovel.Editor.Greeting.Story>
+  <RimNovel.Editor.Greeting.Story.Tip>此問候語綁定的 StoryDef。</RimNovel.Editor.Greeting.Story.Tip>
+  <RimNovel.Editor.Greeting.Text.Tip>問候語內容，支援 {TARGET}、{PAWN}、{Settlement_Weather}、{Settlement_Tmp}、{Settlement_Steel} 與 {Settlement_Foods}。</RimNovel.Editor.Greeting.Text.Tip>
+  <RimNovel.Editor.Greeting.AlignmentRange>傾向區間</RimNovel.Editor.Greeting.AlignmentRange>
+  <RimNovel.Editor.Greeting.AlignmentRange.Tip>此則問候語適用的傾向數值區間。</RimNovel.Editor.Greeting.AlignmentRange.Tip>
+  <RimNovel.Editor.Greeting.ExportedMessage>已匯出問候語 {0} 至：{1}</RimNovel.Editor.Greeting.ExportedMessage>
 
   <!-- Reactions Tab -->
   <RimNovel.Editor.Reaction.ReactionItem.Tip>反應：{0}｜故事線：{1}｜反應條目數：{2}</RimNovel.Editor.Reaction.ReactionItem.Tip>
@@ -283,13 +277,13 @@
   <RimNovel.Editor.Reaction.RequireStoryPawn>要求故事 Pawn</RimNovel.Editor.Reaction.RequireStoryPawn>
   <RimNovel.Editor.Reaction.RequireStoryPawn.Tip>要求該故事的 Pawn 在該地圖上。</RimNovel.Editor.Reaction.RequireStoryPawn.Tip>
   <RimNovel.Editor.Reaction.FixedName>固定名稱</RimNovel.Editor.Reaction.FixedName>
-  <RimNovel.Editor.Reaction.FixedName.Tip>觸發事件反應時顯示的固定名稱。</RimNovel.Editor.Reaction.FixedName.Tip>
-  <RimNovel.Editor.Reaction.Trigger.Tip>選擇新增反應條目時使用的事件觸發類型。</RimNovel.Editor.Reaction.Trigger.Tip>
+  <RimNovel.Editor.Reaction.FixedName.Tip>觸發 HUD 反應時顯示的固定名稱。</RimNovel.Editor.Reaction.FixedName.Tip>
+  <RimNovel.Editor.Reaction.Trigger.Tip>選擇新增反應條目時使用的觸發類型。</RimNovel.Editor.Reaction.Trigger.Tip>
   <RimNovel.Editor.Reaction.TriggerValue>觸發：{0}</RimNovel.Editor.Reaction.TriggerValue>
   <RimNovel.Editor.Reaction.IncidentCategory>事件分類（IncidentCategoryDef）</RimNovel.Editor.Reaction.IncidentCategory>
   <RimNovel.Editor.Reaction.IncidentCategory.Tip>指定觸發的事件分類 defName（留空表示不限分類）。</RimNovel.Editor.Reaction.IncidentCategory.Tip>
   <RimNovel.Editor.Reaction.QuestScript>任務腳本（QuestScriptDef）</RimNovel.Editor.Reaction.QuestScript>
-  <RimNovel.Editor.Reaction.QuestScript.Tip>指定關聯的 QuestScriptDef defName。</RimNovel.Editor.Reaction.QuestScript.Tip>
+  <RimNovel.Editor.Reaction.QuestScript.Tip>指定關聯的 QuestScriptDef defName（留空表示不限任務）。</RimNovel.Editor.Reaction.QuestScript.Tip>
   <RimNovel.Editor.Reaction.CooldownTicks>冷卻（Ticks）</RimNovel.Editor.Reaction.CooldownTicks>
   <RimNovel.Editor.Reaction.CooldownTicks.Tip>此條目再次觸發前需等待的遊戲 Tick 數。</RimNovel.Editor.Reaction.CooldownTicks.Tip>
   <RimNovel.Editor.Reaction.AlignmentRange>傾向區間</RimNovel.Editor.Reaction.AlignmentRange>

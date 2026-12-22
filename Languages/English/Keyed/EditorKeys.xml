@@ -5,13 +5,15 @@
   <RimNovel.Editor.Tab.Web>Story Web</RimNovel.Editor.Tab.Web>
   <RimNovel.Editor.Tab.Web.Tip>View connections, create transitions, and auto-arrange nodes on the flow canvas.</RimNovel.Editor.Tab.Web.Tip>
   <RimNovel.Editor.Tab.Dialogues>Dialogue Nodes</RimNovel.Editor.Tab.Dialogues>
-  <RimNovel.Editor.Tab.Dialogues.Tip>Edit node kinds, dialogue lines, quest prerequisites, and option actions.</RimNovel.Editor.Tab.Dialogues.Tip>
+  <RimNovel.Editor.Tab.Dialogues.Tip>Edit dialogue node kinds, generation conditions, dialogue lines, and option actions.</RimNovel.Editor.Tab.Dialogues.Tip>
   <RimNovel.Editor.Tab.Characters>Characters</RimNovel.Editor.Tab.Characters>
-  <RimNovel.Editor.Tab.Characters.Tip>Configure character story profiles, flags, portrait slots, and greetings.</RimNovel.Editor.Tab.Characters.Tip>
-  <RimNovel.Editor.Tab.Reactions>Reactions</RimNovel.Editor.Tab.Reactions>
-  <RimNovel.Editor.Tab.Reactions.Tip>Configure reaction rules for event triggers, alignment ranges, and cooldowns.</RimNovel.Editor.Tab.Reactions.Tip>
+  <RimNovel.Editor.Tab.Characters.Tip>Configure character story profiles, alignment labels, initial flags, and portraits.</RimNovel.Editor.Tab.Characters.Tip>
+  <RimNovel.Editor.Tab.Greetings>Greetings</RimNovel.Editor.Tab.Greetings>
+  <RimNovel.Editor.Tab.Greetings.Tip>(Optional) Create and configure randomized greetings.</RimNovel.Editor.Tab.Greetings.Tip>
+  <RimNovel.Editor.Tab.Reactions>HUD Reactions</RimNovel.Editor.Tab.Reactions>
+  <RimNovel.Editor.Tab.Reactions.Tip>(Optional) Create and configure HUD reaction content, triggers, and cooldowns.</RimNovel.Editor.Tab.Reactions.Tip>
   <RimNovel.Editor.Shell.ExportXml>Export XML</RimNovel.Editor.Shell.ExportXml>
-  <RimNovel.Editor.Shell.ExportXml.Tip>Export current story nodes, profiles, and greetings to XML.</RimNovel.Editor.Shell.ExportXml.Tip>
+  <RimNovel.Editor.Shell.ExportXml.Tip>Export current story nodes and character profiles to XML.</RimNovel.Editor.Shell.ExportXml.Tip>
   <RimNovel.Editor.Shell.SaveAndSync>Save &amp; Sync</RimNovel.Editor.Shell.SaveAndSync>
   <RimNovel.Editor.Shell.SaveAndSync.Tip>Save editor data and sync target settings to world pawns.</RimNovel.Editor.Shell.SaveAndSync.Tip>
   <RimNovel.Editor.Shell.ImportXml>Import Defs</RimNovel.Editor.Shell.ImportXml>
@@ -103,15 +105,15 @@
   <RimNovel.Editor.Dialogue.Topic>Topic Category</RimNovel.Editor.Dialogue.Topic>
   <RimNovel.Editor.Dialogue.Topic.Tip>Topic category name used by casual chat entry nodes or options.</RimNovel.Editor.Dialogue.Topic.Tip>
   <RimNovel.Editor.Dialogue.EntryRange>Entry Alignment Range</RimNovel.Editor.Dialogue.EntryRange>
-  <RimNovel.Editor.Dialogue.EntryRange.Tip>Required alignment value range to enter this entry node.</RimNovel.Editor.Dialogue.EntryRange.Tip>
+  <RimNovel.Editor.Dialogue.EntryRange.Tip>Required alignment value range to naturally generate and enter this entry node.</RimNovel.Editor.Dialogue.EntryRange.Tip>
   <RimNovel.Editor.Dialogue.EntryReqFlag>Required Flag</RimNovel.Editor.Dialogue.EntryReqFlag>
-  <RimNovel.Editor.Dialogue.EntryReqFlag.Tip>Dialogue flag that must be set to enter this node.</RimNovel.Editor.Dialogue.EntryReqFlag.Tip>
+  <RimNovel.Editor.Dialogue.EntryReqFlag.Tip>Dialogue flag that must be set to naturally generate and enter this node.</RimNovel.Editor.Dialogue.EntryReqFlag.Tip>
   <RimNovel.Editor.Dialogue.EntryForbiddenFlag>Forbidden Flag</RimNovel.Editor.Dialogue.EntryForbiddenFlag>
-  <RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>Prevents entering this node if this dialogue flag is set.</RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>
+  <RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>Prevents naturally generating and entering this node if this dialogue flag is set.</RimNovel.Editor.Dialogue.EntryForbiddenFlag.Tip>
   <RimNovel.Editor.Dialogue.PrereqSucceedQuests>Prerequisite Succeeded Quests</RimNovel.Editor.Dialogue.PrereqSucceedQuests>
-  <RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>List of quests that must be completed before entering this quest entry node.</RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>
+  <RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>List of quests that must be completed before naturally generating and entering this quest entry node.</RimNovel.Editor.Dialogue.PrereqSucceedQuests.Tip>
   <RimNovel.Editor.Dialogue.PrereqFailQuests>Prerequisite Failed Quests</RimNovel.Editor.Dialogue.PrereqFailQuests>
-  <RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>List of quests that must have failed or expired before entering this quest entry node.</RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>
+  <RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>List of quests that must have failed or expired before naturally generating and entering this quest entry node.</RimNovel.Editor.Dialogue.PrereqFailQuests.Tip>
   <RimNovel.Editor.Dialogue.CandidateQuests>Blocking Active Quests</RimNovel.Editor.Dialogue.CandidateQuests>
   <RimNovel.Editor.Dialogue.CandidateQuests.Tip>Quests that may be spawned by this node, option, or follow-up flow. If any listed quest is active, unlocking this quest entry node is blocked.</RimNovel.Editor.Dialogue.CandidateQuests.Tip>
   <RimNovel.Editor.Dialogue.LogicAnd>Logic: All Match (AND)</RimNovel.Editor.Dialogue.LogicAnd>
@@ -152,7 +154,7 @@
   <RimNovel.Editor.Dialogue.HidePortrait>Hide Portrait</RimNovel.Editor.Dialogue.HidePortrait>
   <RimNovel.Editor.Dialogue.HidePortrait.Tip>Hide the character portrait when displaying this line.</RimNovel.Editor.Dialogue.HidePortrait.Tip>
   <RimNovel.Editor.Dialogue.OverridePortraitPath>Permanently Override Portrait Path</RimNovel.Editor.Dialogue.OverridePortraitPath>
-  <RimNovel.Editor.Dialogue.OverridePortraitPath.Tip>When checked, this line overrides the default portrait setting with the path specified below.</RimNovel.Editor.Dialogue.OverridePortraitPath.Tip>
+  <RimNovel.Editor.Dialogue.OverridePortraitPath.Tip>When checked, this line permanently overrides the default portrait setting with the path specified below.</RimNovel.Editor.Dialogue.OverridePortraitPath.Tip>
   <RimNovel.Editor.Dialogue.ShakeIntensity>Shake Intensity</RimNovel.Editor.Dialogue.ShakeIntensity>
   <RimNovel.Editor.Dialogue.ShakeIntensity.Tip>Portrait shake intensity when entering this line.</RimNovel.Editor.Dialogue.ShakeIntensity.Tip>
   <RimNovel.Editor.Dialogue.ShakeDuration>Shake Duration</RimNovel.Editor.Dialogue.ShakeDuration>
@@ -179,19 +181,19 @@
   <RimNovel.Editor.Dialogue.Action.Tip>Select the flow action type executed by this option.</RimNovel.Editor.Dialogue.Action.Tip>
   <RimNovel.Editor.Dialogue.ActionValue>Action: {0}</RimNovel.Editor.Dialogue.ActionValue>
   <RimNovel.Editor.Dialogue.NextNode>Next Node</RimNovel.Editor.Dialogue.NextNode>
-  <RimNovel.Editor.Dialogue.NextNode.Tip>Select the target dialogue node to transition to.</RimNovel.Editor.Dialogue.NextNode.Tip>
+  <RimNovel.Editor.Dialogue.NextNode.Tip>Transition to this dialogue node after selecting this option, ignoring the target node's conditions.</RimNovel.Editor.Dialogue.NextNode.Tip>
   <RimNovel.Editor.Dialogue.StartTopic>Start Topic</RimNovel.Editor.Dialogue.StartTopic>
   <RimNovel.Editor.Dialogue.StartTopic.Tip>Casual topic category name opened when selecting this option.</RimNovel.Editor.Dialogue.StartTopic.Tip>
   <RimNovel.Editor.Dialogue.ConsumeDailyChat>Consume Daily Chat</RimNovel.Editor.Dialogue.ConsumeDailyChat>
   <RimNovel.Editor.Dialogue.ConsumeDailyChat.Tip>Consumes one daily casual chat charge when selecting this option.</RimNovel.Editor.Dialogue.ConsumeDailyChat.Tip>
   <RimNovel.Editor.Dialogue.ReqFlag>Required Flag</RimNovel.Editor.Dialogue.ReqFlag>
-  <RimNovel.Editor.Dialogue.ReqFlag.Tip>Dialogue flag required to show or enable this option.</RimNovel.Editor.Dialogue.ReqFlag.Tip>
+  <RimNovel.Editor.Dialogue.ReqFlag.Tip>Show or allow this option if this configured dialogue flag is set.</RimNovel.Editor.Dialogue.ReqFlag.Tip>
   <RimNovel.Editor.Dialogue.ForbiddenFlag>Forbidden Flag</RimNovel.Editor.Dialogue.ForbiddenFlag>
-  <RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>Hides or disables this option if this dialogue flag is set.</RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>
+  <RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>Hides or disables this option if this configured dialogue flag is set.</RimNovel.Editor.Dialogue.ForbiddenFlag.Tip>
   <RimNovel.Editor.Dialogue.SetFlag>Set Flag</RimNovel.Editor.Dialogue.SetFlag>
-  <RimNovel.Editor.Dialogue.SetFlag.Tip>Dialogue flag enabled when selecting this option.</RimNovel.Editor.Dialogue.SetFlag.Tip>
+  <RimNovel.Editor.Dialogue.SetFlag.Tip>Dialogue flag name enabled when selecting this option (equivalent to the character remembering your choice).</RimNovel.Editor.Dialogue.SetFlag.Tip>
   <RimNovel.Editor.Dialogue.ClearFlag>Clear Flag</RimNovel.Editor.Dialogue.ClearFlag>
-  <RimNovel.Editor.Dialogue.ClearFlag.Tip>Dialogue flag removed when selecting this option.</RimNovel.Editor.Dialogue.ClearFlag.Tip>
+  <RimNovel.Editor.Dialogue.ClearFlag.Tip>Dialogue flag name removed when selecting this option (equivalent to the character remembering your choice).</RimNovel.Editor.Dialogue.ClearFlag.Tip>
   <RimNovel.Editor.Dialogue.IconPath>Option Icon</RimNovel.Editor.Dialogue.IconPath>
   <RimNovel.Editor.Dialogue.IconPath.Tip>Icon asset path displayed next to the option.</RimNovel.Editor.Dialogue.IconPath.Tip>
   <RimNovel.Editor.Dialogue.IncidentDef>Trigger Incident</RimNovel.Editor.Dialogue.IncidentDef>
@@ -221,13 +223,13 @@
   <RimNovel.Editor.Character.PawnKindDefs.Tip>List of PawnKindDefs eligible for this character profile.</RimNovel.Editor.Character.PawnKindDefs.Tip>
   <RimNovel.Editor.Common.SelectPawnKind>Select Pawn Kind</RimNovel.Editor.Common.SelectPawnKind>
   <RimNovel.Editor.Character.AlignmentLabel>Alignment Metric Name</RimNovel.Editor.Character.AlignmentLabel>
-  <RimNovel.Editor.Character.AlignmentLabel.Tip>Display name for the alignment value.</RimNovel.Editor.Character.AlignmentLabel.Tip>
+  <RimNovel.Editor.Character.AlignmentLabel.Tip>Display name for the alignment value, e.g. Affection, Sanity, Humanity.</RimNovel.Editor.Character.AlignmentLabel.Tip>
   <RimNovel.Editor.Character.LowAlignmentLabel>Low Alignment Label</RimNovel.Editor.Character.LowAlignmentLabel>
-  <RimNovel.Editor.Character.LowAlignmentLabel.Tip>Status label shown when in the low alignment range.</RimNovel.Editor.Character.LowAlignmentLabel.Tip>
+  <RimNovel.Editor.Character.LowAlignmentLabel.Tip>Status label shown when in the low alignment range, e.g. Hatred, Dislike, Like, Rational, Emotional.</RimNovel.Editor.Character.LowAlignmentLabel.Tip>
   <RimNovel.Editor.Character.MidAlignmentLabel>Mid Alignment Label</RimNovel.Editor.Character.MidAlignmentLabel>
   <RimNovel.Editor.Character.MidAlignmentLabel.Tip>Status label shown when in the mid alignment range.</RimNovel.Editor.Character.MidAlignmentLabel.Tip>
   <RimNovel.Editor.Character.HighAlignmentLabel>High Alignment Label</RimNovel.Editor.Character.HighAlignmentLabel>
-  <RimNovel.Editor.Character.HighAlignmentLabel.Tip>Status label shown when in the high alignment range.</RimNovel.Editor.Character.HighAlignmentLabel.Tip>
+  <RimNovel.Editor.Character.HighAlignmentLabel.Tip>Status label shown when in the high alignment range, e.g. Hatred, Dislike, Like, Rational, Emotional.</RimNovel.Editor.Character.HighAlignmentLabel.Tip>
   <RimNovel.Editor.Character.InitialAlignment>Initial Alignment</RimNovel.Editor.Character.InitialAlignment>
   <RimNovel.Editor.Character.InitialAlignment.Tip>Initial alignment value upon character creation or first interaction.</RimNovel.Editor.Character.InitialAlignment.Tip>
   <RimNovel.Editor.Character.LowAlignmentMax>Low Alignment Max</RimNovel.Editor.Character.LowAlignmentMax>
@@ -237,7 +239,7 @@
   <RimNovel.Editor.Character.CasualCooldown>Casual Chat Cooldown (Days)</RimNovel.Editor.Character.CasualCooldown>
   <RimNovel.Editor.Character.CasualCooldown.Tip>Days to wait before casual chat can trigger again.</RimNovel.Editor.Character.CasualCooldown.Tip>
   <RimNovel.Editor.Character.SyncAcrossPawns>Sync State Across Pawns</RimNovel.Editor.Character.SyncAcrossPawns>
-  <RimNovel.Editor.Character.SyncAcrossPawns.Tip>When checked, pawns sharing the same StoryDef share alignment and flag states.</RimNovel.Editor.Character.SyncAcrossPawns.Tip>
+  <RimNovel.Editor.Character.SyncAcrossPawns.Tip>When checked, pawns sharing the same StoryDef share story progress, alignment, and flag states.</RimNovel.Editor.Character.SyncAcrossPawns.Tip>
   <RimNovel.Editor.Character.InitialFlags>Initial Dialogue Flags</RimNovel.Editor.Character.InitialFlags>
   <RimNovel.Editor.Character.InitialFlags.Tip>List of dialogue flags enabled by default when the story starts.</RimNovel.Editor.Character.InitialFlags.Tip>
   <RimNovel.Editor.Character.PortraitPool>Character Portrait Pool</RimNovel.Editor.Character.PortraitPool>
@@ -246,31 +248,23 @@
   <RimNovel.Editor.Character.PortraitLow>Global Portrait (Low Alignment)</RimNovel.Editor.Character.PortraitLow>
   <RimNovel.Editor.Character.PortraitHigh>Global Portrait (High Alignment)</RimNovel.Editor.Character.PortraitHigh>
 
-  <!-- Characters Tab - Greetings Section -->
-  <RimNovel.Editor.Character.GreetingDefs>Greetings</RimNovel.Editor.Character.GreetingDefs>
-  <RimNovel.Editor.Character.GreetingDefs.Tip>Manage opening greetings selected by alignment range and XML export.</RimNovel.Editor.Character.GreetingDefs.Tip>
-  <RimNovel.Editor.Character.CreateGreeting>Create Greeting</RimNovel.Editor.Character.CreateGreeting>
-  <RimNovel.Editor.Character.CreateGreeting.Tip>Enter a DefName and select a story to create a greeting.</RimNovel.Editor.Character.CreateGreeting.Tip>
-  <RimNovel.Editor.Character.NewGreetingDefName.Tip>defName for the new greeting (auto-generated if left empty).</RimNovel.Editor.Character.NewGreetingDefName.Tip>
-  <RimNovel.Editor.Character.NewGreetingStory.Tip>Select the story bound to this greeting.</RimNovel.Editor.Character.NewGreetingStory.Tip>
-  <RimNovel.Editor.Character.CreateAndExportGreeting>Create &amp; Export Greeting</RimNovel.Editor.Character.CreateAndExportGreeting>
-  <RimNovel.Editor.Character.CreateAndExportGreeting.Tip>Create greeting, export XML, and save editor data.</RimNovel.Editor.Character.CreateAndExportGreeting.Tip>
-  <RimNovel.Editor.Character.NoGreetings>No greetings available.</RimNovel.Editor.Character.NoGreetings>
-  <RimNovel.Editor.Character.SelectGreeting>Select Greeting</RimNovel.Editor.Character.SelectGreeting>
-  <RimNovel.Editor.Character.SelectGreeting.Tip>Select a greeting to edit.</RimNovel.Editor.Character.SelectGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingSummary>{0} [{1}] ({2} greeting(s))</RimNovel.Editor.Character.GreetingSummary>
-  <RimNovel.Editor.Character.GreetingDefName>Greeting DefName</RimNovel.Editor.Character.GreetingDefName>
-  <RimNovel.Editor.Character.GreetingDefName.Tip>defName of this greeting.</RimNovel.Editor.Character.GreetingDefName.Tip>
-  <RimNovel.Editor.Character.ExportGreeting>Export Greeting XML</RimNovel.Editor.Character.ExportGreeting>
-  <RimNovel.Editor.Character.ExportGreeting.Tip>Export this greeting to XML and save editor data.</RimNovel.Editor.Character.ExportGreeting.Tip>
-  <RimNovel.Editor.Character.DeleteGreeting.Tip>Delete this greeting.</RimNovel.Editor.Character.DeleteGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingStory>Story</RimNovel.Editor.Character.GreetingStory>
-  <RimNovel.Editor.Character.GreetingStory.Tip>StoryDef bound to this greeting.</RimNovel.Editor.Character.GreetingStory.Tip>
-  <RimNovel.Editor.Character.GreetingText.Tip>Greeting text, supporting {TARGET}, {PAWN}, {Settlement_Weather}, {Settlement_Tmp}, {Settlement_Steel}, and {Settlement_Foods}.</RimNovel.Editor.Character.GreetingText.Tip>
-  <RimNovel.Editor.Character.GreetingRange.Tip>Alignment value range applicable to this greeting entry.</RimNovel.Editor.Character.GreetingRange.Tip>
-  <RimNovel.Editor.Character.AddGreeting.Tip>Add this greeting entry to the current GreetingDef.</RimNovel.Editor.Character.AddGreeting.Tip>
-  <RimNovel.Editor.Character.RemoveGreeting.Tip>Remove this greeting entry from the current GreetingDef.</RimNovel.Editor.Character.RemoveGreeting.Tip>
-  <RimNovel.Editor.Character.GreetingExportedMessage>Exported greeting {0} to: {1}</RimNovel.Editor.Character.GreetingExportedMessage>
+  <!-- Greetings Tab -->
+  <RimNovel.Editor.Greeting.Defs>Greetings</RimNovel.Editor.Greeting.Defs>
+  <RimNovel.Editor.Greeting.Defs.Tip>Manage opening greetings randomly selected by alignment range and XML export.</RimNovel.Editor.Greeting.Defs.Tip>
+  <RimNovel.Editor.Greeting.SelectGreeting>Select Greeting</RimNovel.Editor.Greeting.SelectGreeting>
+  <RimNovel.Editor.Greeting.SelectGreeting.Tip>Select a greeting to edit.</RimNovel.Editor.Greeting.SelectGreeting.Tip>
+  <RimNovel.Editor.Greeting.GreetingSummary>{0} [{1}] ({2} greeting(s))</RimNovel.Editor.Greeting.GreetingSummary>
+  <RimNovel.Editor.Greeting.DefName>Greeting DefName</RimNovel.Editor.Greeting.DefName>
+  <RimNovel.Editor.Greeting.DefName.Tip>defName of this greeting.</RimNovel.Editor.Greeting.DefName.Tip>
+  <RimNovel.Editor.Greeting.ExportGreeting>Export Greeting XML</RimNovel.Editor.Greeting.ExportGreeting>
+  <RimNovel.Editor.Greeting.ExportGreeting.Tip>Export this greeting to XML and save editor data.</RimNovel.Editor.Greeting.ExportGreeting.Tip>
+  <RimNovel.Editor.Greeting.DeleteGreeting.Tip>Delete this greeting.</RimNovel.Editor.Greeting.DeleteGreeting.Tip>
+  <RimNovel.Editor.Greeting.Story>Story</RimNovel.Editor.Greeting.Story>
+  <RimNovel.Editor.Greeting.Story.Tip>StoryDef bound to this greeting.</RimNovel.Editor.Greeting.Story.Tip>
+  <RimNovel.Editor.Greeting.Text.Tip>Greeting text, supporting {TARGET}, {PAWN}, {Settlement_Weather}, {Settlement_Tmp}, {Settlement_Steel}, and {Settlement_Foods}.</RimNovel.Editor.Greeting.Text.Tip>
+  <RimNovel.Editor.Greeting.AlignmentRange>Alignment Range</RimNovel.Editor.Greeting.AlignmentRange>
+  <RimNovel.Editor.Greeting.AlignmentRange.Tip>Alignment value range applicable to this greeting entry.</RimNovel.Editor.Greeting.AlignmentRange.Tip>
+  <RimNovel.Editor.Greeting.ExportedMessage>Exported greeting {0} to: {1}</RimNovel.Editor.Greeting.ExportedMessage>
 
   <!-- Reactions Tab -->
   <RimNovel.Editor.Reaction.ReactionItem.Tip>Reaction: {0} | Story: {1} | Entries: {2}</RimNovel.Editor.Reaction.ReactionItem.Tip>
@@ -280,16 +274,16 @@
   <RimNovel.Editor.Reaction.ExportReaction.Tip>Export this reaction to XML and save editor data.</RimNovel.Editor.Reaction.ExportReaction.Tip>
   <RimNovel.Editor.Reaction.Story>Story</RimNovel.Editor.Reaction.Story>
   <RimNovel.Editor.Reaction.Story.Tip>StoryDef associated with this reaction rule.</RimNovel.Editor.Reaction.Story.Tip>
-  <RimNovel.Editor.Reaction.RequireStoryPawn>Require story pawn</RimNovel.Editor.Reaction.RequireStoryPawn>
+  <RimNovel.Editor.Reaction.RequireStoryPawn>Require Story Pawn</RimNovel.Editor.Reaction.RequireStoryPawn>
   <RimNovel.Editor.Reaction.RequireStoryPawn.Tip>Requires the story's pawn to be present on the map.</RimNovel.Editor.Reaction.RequireStoryPawn.Tip>
   <RimNovel.Editor.Reaction.FixedName>Fixed Name</RimNovel.Editor.Reaction.FixedName>
-  <RimNovel.Editor.Reaction.FixedName.Tip>Fixed name displayed when an event reaction triggers.</RimNovel.Editor.Reaction.FixedName.Tip>
-  <RimNovel.Editor.Reaction.Trigger.Tip>Select the event trigger type used when adding a reaction entry.</RimNovel.Editor.Reaction.Trigger.Tip>
+  <RimNovel.Editor.Reaction.FixedName.Tip>Fixed name displayed when a HUD reaction triggers.</RimNovel.Editor.Reaction.FixedName.Tip>
+  <RimNovel.Editor.Reaction.Trigger.Tip>Select the trigger type used when adding a reaction entry.</RimNovel.Editor.Reaction.Trigger.Tip>
   <RimNovel.Editor.Reaction.TriggerValue>Trigger: {0}</RimNovel.Editor.Reaction.TriggerValue>
   <RimNovel.Editor.Reaction.IncidentCategory>Incident Category (IncidentCategoryDef)</RimNovel.Editor.Reaction.IncidentCategory>
   <RimNovel.Editor.Reaction.IncidentCategory.Tip>Specify triggering incident category defName (leave empty for any category).</RimNovel.Editor.Reaction.IncidentCategory.Tip>
   <RimNovel.Editor.Reaction.QuestScript>Quest Script (QuestScriptDef)</RimNovel.Editor.Reaction.QuestScript>
-  <RimNovel.Editor.Reaction.QuestScript.Tip>Specify associated QuestScriptDef defName.</RimNovel.Editor.Reaction.QuestScript.Tip>
+  <RimNovel.Editor.Reaction.QuestScript.Tip>Specify associated QuestScriptDef defName (leave empty for any quest).</RimNovel.Editor.Reaction.QuestScript.Tip>
   <RimNovel.Editor.Reaction.CooldownTicks>Cooldown (Ticks)</RimNovel.Editor.Reaction.CooldownTicks>
   <RimNovel.Editor.Reaction.CooldownTicks.Tip>Game ticks to wait before this entry can trigger again.</RimNovel.Editor.Reaction.CooldownTicks.Tip>
   <RimNovel.Editor.Reaction.AlignmentRange>Alignment Range</RimNovel.Editor.Reaction.AlignmentRange>
@@ -297,9 +291,9 @@
   <RimNovel.Editor.Reaction.PortraitPath>Portrait Path</RimNovel.Editor.Reaction.PortraitPath>
   <RimNovel.Editor.Reaction.PortraitPath.Tip>Character portrait path displayed when this reaction entry triggers.</RimNovel.Editor.Reaction.PortraitPath.Tip>
   <RimNovel.Editor.Reaction.VoiceClip>Voice Clip Path</RimNovel.Editor.Reaction.VoiceClip>
-  <RimNovel.Editor.Reaction.VoiceClip.Tip>Audio or voice clip path played when this reaction entry triggers.</RimNovel.Editor.Reaction.VoiceClip.Tip>
+  <RimNovel.Editor.Reaction.VoiceClip.Tip>Sound or voice clip path played when this reaction entry triggers.</RimNovel.Editor.Reaction.VoiceClip.Tip>
   <RimNovel.Editor.Reaction.Line>Reaction Line</RimNovel.Editor.Reaction.Line>
-  <RimNovel.Editor.Reaction.Line.Tip>Dialogue line displayed when this reaction entry triggers.</RimNovel.Editor.Reaction.Line.Tip>
+  <RimNovel.Editor.Reaction.Line.Tip>Line text displayed when this reaction entry triggers.</RimNovel.Editor.Reaction.Line.Tip>
   <RimNovel.Editor.Reaction.ExportedMessage>Exported reaction {0} to: {1}</RimNovel.Editor.Reaction.ExportedMessage>
 
   <!-- Shared Controls & Pickers -->
