@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <QuestScriptDef>
+    <defName>RimNovel_Example_BossBattle</defName>
+    <rootSelectionWeight>0</rootSelectionWeight>
+    <isRootSpecial>true</isRootSpecial>
+    <defaultChallengeRating>3</defaultChallengeRating>
+    <questNameRules>
+      <rulesStrings>
+        <li>questName->Example_BossBattle</li>
+      </rulesStrings>
+    </questNameRules>
+    <questDescriptionRules>
+      <rulesStrings>
+        <li>questDescription->Example_BossBattle.</li>
+      </rulesStrings>
+    </questDescriptionRules>
+    <canOccurOnAllPlanetLayers>true</canOccurOnAllPlanetLayers>
+    <root Class="RimNovelFramework.Quests.QuestNode_Root_BossBattle">
+      <distanceFromColonyRange>5~30</distanceFromColonyRange>
+      <selectLandmarkChance>0</selectLandmarkChance>
+      <allowedBiomes>
+        <li MayRequire="Ludeon.RimWorld.Odyssey">Scarlands</li>
+        <li MayRequire="Ludeon.RimWorld.Odyssey">LavaField</li>
+        <li MayRequire="Ludeon.RimWorld.Odyssey">Glowforest</li>
+        <li MayRequire="Ludeon.RimWorld.Odyssey">GlacialPlain</li>
+        <li MayRequire="Ludeon.RimWorld.Odyssey">Grasslands</li>
+        <li>Desert</li>
+        <li>ExtremeDesert</li>
+        <li>IceSheet</li>
+        <li>Tundra</li>
+      </allowedBiomes>
+      <sitePartDef>RimNovel_Example_BossBattle</sitePartDef>
+      <factionDef>Pirate</factionDef>
+      <rewardThingDef>Gold</rewardThingDef>
+      <timeoutTicks>900000</timeoutTicks>
+    </root>
+  </QuestScriptDef>
+
+  <SitePartDef>
+    <defName>RimNovel_Example_BossBattle</defName>
+    <label>example boss battle</label>
+    <description>A boss battle.</description>
+    <workerClass>SitePartWorker</workerClass>
+    <siteTexture>World/WorldObjects/Sites/GenericSite</siteTexture>
+    <expandingIconTexture>World/WorldObjects/Expanding/Ambush</expandingIconTexture>
+    <handlesWorldObjectTimeoutInspectString>true</handlesWorldObjectTimeoutInspectString>
+    <gravShipsCanLandOn>true</gravShipsCanLandOn>
+    <wantsThreatPoints>true</wantsThreatPoints>
+    <disallowsAutomaticDetectionTimerStart>true</disallowsAutomaticDetectionTimerStart>
+    <leaveAbandonedSettlement>true</leaveAbandonedSettlement>
+    <minMapSize>(200, 0, 200)</minMapSize>
+    <considerEnteringAsAttack>false</considerEnteringAsAttack>
+    <tags>
+      <li>RimNovel_Example_BossBattle</li>
+    </tags>
+  </SitePartDef>
+  <GenStepDef>
+    <defName>RimNovel_Example_BossBattle</defName>
+    <linkWithSite>RimNovel_Example_BossBattle</linkWithSite>
+    <order>1600</order>
+    <genStep Class="RimNovelFramework.Quests.GenStep_Boss">
+      <bossKind>PirateBoss</bossKind>
+      <nearPawnKind>Pirate</nearPawnKind>
+      <nearPawnCountRange>3~5</nearPawnCountRange>
+    </genStep>
+  </GenStepDef>
+
+</Defs>

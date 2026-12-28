@@ -364,10 +364,22 @@ namespace RimNovelFramework
             if (!key.NullOrEmpty()) lastCasualDays[key] = GenDate.DaysPassed;
         }
 
-        public NovelOverheadState GetOverheadState(Pawn pawn) =>
-            (pawn == null || pawn.Dead || pawn.Downed || !pawn.Spawned)
-                ? NovelOverheadState.None
-                : (CanCasualChatToday(pawn) ? NovelOverheadState.CasualOrSide : NovelOverheadState.None);
+        public NovelOverheadState GetOverheadState(Pawn pawn)
+        {
+            if (pawn == null || pawn.Dead || pawn.Downed || !pawn.Spawned)
+                return NovelOverheadState.None;
+
+            NovelStoryDef story = FindStoryDef(pawn);
+            if (story == null)
+                return NovelOverheadState.None;
+
+            if (GetUnlockedQuestEntriesForPawn(pawn).Count > 0)
+                return NovelOverheadState.MainStory;
+
+            return CanCasualChatToday(pawn)
+                ? NovelOverheadState.CasualOrSide
+                : NovelOverheadState.None;
+        }
 
         public NovelDialogueDef GetStartDialogueForPawn(Pawn pawn)
         {
