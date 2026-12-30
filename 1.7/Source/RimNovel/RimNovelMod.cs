@@ -1,4 +1,5 @@
 using HarmonyLib;
+using LudeonTK;
 using UnityEngine;
 using Verse;
 
@@ -39,11 +40,16 @@ namespace RimNovelFramework
             btnRect.width = Mathf.Min(280f, inRect.width);
             if (Widgets.ButtonText(btnRect, "Open Ingame Editor"))
             {
-                EnsureAuthoringLibraryReady();
-                Find.WindowStack.Add(new Window_NovelEditor());
+                OpenIngameEditor();
             }
             DrawRuntimeModeStatus(listing);
             listing.End();
+        }
+
+        internal static void OpenIngameEditor()
+        {
+            EnsureAuthoringLibraryReady();
+            Find.WindowStack.Add(new Window_NovelEditor());
         }
 
         // Loads the global story library and seeds default entries when empty
@@ -65,6 +71,18 @@ namespace RimNovelFramework
                 ? "Status: Active World — Global authoring library loaded and synced with WorldComponent_NovelTracker."
                 : "Status: Outside Active World — Opening after loading a world is recommended so map pawns, defs, and live sync work as expected.");
             GUI.color = Color.white;
+        }
+    }
+
+    public static class DebugActions_NovelEditor
+    {
+        [DebugAction(
+            category = "RimNovel",
+            name = "Open Ingame Editor",
+            allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void OpenIngameEditor()
+        {
+            RimNovel_Mod.OpenIngameEditor();
         }
     }
 }
